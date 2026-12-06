@@ -84,3 +84,19 @@ Issue #4 review corrections observed during this phase:
 | **Total reliably tracked** | **0:30 elapsed** | Includes issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, and the schema modularization follow-up. Issue #3 and pre-implementation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
+
+## Issue #6 authentication phase
+
+- Planning approach: Inspect the existing Next.js routes and `app.users` schema, then add server-only credential verification, database-backed sessions, login/logout adapters, and role-aware access checks without depending on issue #5's order DAL. Keep user-facing order-list pages behind the auth boundary and expose a caller context that issue #5 services can use to scope reads and writes.
+- Key prompts (summaries): implement issue #6 with server-managed seeded-user sign-in, sign-out, role redirects, and authorization; require a real credential check and local seed accounts because the existing users table held no password; use shadcn components for the sign-in UI; validate the sign-in action with Zod.
+- AI review corrections:
+
+  | # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+  | --- | --- | --- | --- |
+  | 1 | The first implementation outline treated the existing `users` table as ready for sign-in. | Inspection showed it stored only email and role, so an email-only form would allow account impersonation. | Added password hashes, a credential check, a migration, and local seeded passwords. Reviewed by Codex and parent reviewer. |
+  | 2 | The first sign-in form draft used native input, button, and error elements. | Parent review requested the established shadcn components for the sign-in UI. | Initialized Tailwind v4 and shadcn/ui, then replaced the raw controls with shadcn Input, Label, Alert, Button, and Card components. Reviewed by parent. |
+  | 3 | The first validation draft manually checked form fields. | Parent review required Zod at the untrusted Server Action boundary. | Replaced the hand-written parser with a Zod schema and added the dependency. Reviewed by parent. |
+- Hand changes: Added the user password-hash field and session schema/migration, local-only seeded demo users, server-only scrypt and session helpers, auth DAL functions, sign-in/out actions, protected role-specific list entry pages, shadcn/Tailwind setup and components, and setup/architecture documentation. Removed the generated Google font import to keep the UI on local system fonts.
+- Time tracking: started at 09:32:45 UTC and ended at 09:45:51 UTC on 2026-12-06; 0:13 elapsed for planning, implementation, migration generation, review, lint, typecheck, and commits. This issue's reliably tracked total is 0:13.
+- Checks: `npm run lint` passed; `npm run typecheck -- --incremental false` passed. No tests were added or run, per parent direction. The first typecheck attempt could not write its incremental cache in the managed worktree; disabling incremental output resolved that environment limitation.
+- Commits: `b3e67a5` (database-backed sessions and seed foundation); `b52b39d` (sign-in, role gates, UI, and setup docs).

@@ -36,12 +36,20 @@ This keeps lifecycle rules independent from Next.js, persistence, and provider c
 
 The server-only provider contract lives in `src/features/orders/providers/provider.ts`. Google and Microsoft adapters in the same feature implement that contract through a shared mock factory. A worker can select a provider by order provider name and call the same method; injected delay and random sources make provider behavior deterministic in tests. The Strategy pattern keeps provider-specific behavior behind a common interface. Direct provider branching inside the worker was rejected because it would couple orchestration to each provider and make isolated tests harder.
 
+### Server-managed authentication and role checks
+
+Authentication code lives in `src/features/auth/`, `src/server/auth/`, and `src/dal/auth.ts`. Passwords are stored as salted scrypt digests, and sign-in creates a random opaque cookie token whose hash is saved with an expiry in PostgreSQL. Each protected Server Component or action resolves the current user and role from that database session; client form fields never supply caller identity. `requireRole` applies the admin/customer boundary on protected pages, while issue-owned order services should pass the returned caller ID into scoped DAL functions. A signed user object stored entirely in a cookie was rejected because the database-backed session can be revoked on sign-out and role changes are read on the next request.
+
+The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. These list routes currently show their role-specific empty state while the order DAL read functions are implemented separately.
+
 ## Current boundaries
 
-- `src/app/`: Next.js routes, metadata, and page composition.
+- `src/app/`: Next.js routes, metadata, sign-in, and role-protected order list entry points.
+- `src/features/auth/`: validated sign-in and sign-out form action plus server-rendered form.
+- `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
 - `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
-- `src/dal/`: ORM schemas and future persistence operations.
+- `src/dal/`: ORM schemas and server-only persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
