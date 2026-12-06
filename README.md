@@ -13,6 +13,7 @@ cp .env.example .env
 npm ci
 docker compose up -d db
 npm run db:migrate
+npm run db:seed
 npm run db:check
 npm run dev
 ```
@@ -30,6 +31,13 @@ Open [http://localhost:3000](http://localhost:3000). The Compose health check re
 
 The bootstrap migration creates the `app` schema. The order schema migration creates users, orders, mailbox items, idempotency records, and audit events there.
 
+The authentication migration adds password hashes and database-backed sessions. Seed two local demo accounts with `npm run db:seed`:
+
+- Customer: `customer@example.com` / `customer1234`
+- Admin: `admin@example.com` / `admin1234`
+
+The seed command only accepts a local PostgreSQL hostname and resets these demo passwords each time it runs. Replace them before using any non-demo environment.
+
 Run the focused state machine and provider unit tests with:
 
 ```sh
@@ -38,4 +46,4 @@ npm test
 
 ## Current scope
 
-This checkout includes the app and local database foundation, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. The schema migration has been generated but not applied by this change. Login, order workflows, the provisioning worker, seed data, and the order creation integration test remain future work. No demo video is available yet.
+This checkout includes the app and local database foundation, seeded sign-in with role checks, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. Order listing data, order workflows, the provisioning worker, and the order creation integration test remain future work. No demo video is available yet.
