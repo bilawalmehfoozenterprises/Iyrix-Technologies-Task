@@ -16,6 +16,14 @@ Database schema definitions live in `src/dal/`, while the shared PostgreSQL pool
 
 Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations live in `drizzle/`. The bootstrap migration creates the `app` schema without introducing feature tables. Each later schema change can be reviewed and reproduced from migration history. Applying schema changes only with `drizzle-kit push` was rejected because it does not provide a committed migration history for clean setup and review.
 
+### Relational persistence constraints and durable worker claims
+
+The order persistence schema is defined in `src/dal/schema/` and created by `drizzle/0001_order_persistence.sql` inside the existing PostgreSQL `app` schema. Table definitions are split by persistence boundary, with shared enums and schema namespace in their own modules. It includes users, orders, mailbox items, idempotency records, and audit events. Database constraints enforce unique order references, one idempotency key per user, one idempotency record per order, mailbox ordinals, foreign-key ownership, and the mailbox-count range. Drizzle Kit loads the schema modules through a glob in `drizzle.config.ts`.
+
+Mailbox work uses a durable claim state (`QUEUED`, `CLAIMED`, `RETRYABLE`, or `COMPLETED`) with an attempt count, availability time, claim token, and lease expiry. Check constraints keep claim and completion timestamps consistent with the work state. Partial indexes support finding eligible work and expired claims after a worker interruption. A lease-based claim was chosen over an in-memory queue because separate worker runs must recover pending work and avoid claiming the same mailbox concurrently.
+
+Audit rows record order or mailbox status changes with the actor and prior/next status. Mailbox audit rows include a composite foreign key to ensure the mailbox belongs to the recorded order. The relational audit table was chosen over event sourcing: it preserves the required history without making event replay the source of current order state.
+
 ### Order state machine
 
 The order feature uses pure transition rules in `src/features/orders/domain/order-state.ts`. Order and mailbox status changes follow `PENDING → PROVISIONING → ACTIVE` or `FAILED`; a failed order or mailbox can return to `PENDING` for retry. Invalid transitions return the current status unchanged.
@@ -24,12 +32,17 @@ Order status is rolled up from mailbox statuses. Any failed mailbox makes the or
 
 This keeps lifecycle rules independent from Next.js, persistence, and provider code. An event-sourced state model was rejected because each order has a short, fixed lifecycle; explicit transition tables are easier to inspect and test while the audit log remains a separate persistence concern.
 
+### Provider Strategy and mock adapters
+
+The server-only provider contract lives in `src/features/orders/providers/provider.ts`. Google and Microsoft adapters in the same feature implement that contract through a shared mock factory. A worker can select a provider by order provider name and call the same method; injected delay and random sources make provider behavior deterministic in tests. The Strategy pattern keeps provider-specific behavior behind a common interface. Direct provider branching inside the worker was rejected because it would couple orchestration to each provider and make isolated tests harder.
+
 ## Current boundaries
 
 - `src/app/`: Next.js routes, metadata, and page composition.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
+- `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
 - `src/dal/`: ORM schemas and future persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Authentication, order persistence and audit history, provider strategies, and the provisioning worker are not implemented yet.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, and mock provider strategies are implemented. DAL operations, authentication, and the provisioning worker remain future work.

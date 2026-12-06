@@ -7,7 +7,7 @@ import {
   transitionOrderStatus,
   type MailboxStatus,
   type OrderStatus,
-} from './order-state.ts';
+} from './order-state';
 
 const validTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
   PENDING: ['PROVISIONING'],

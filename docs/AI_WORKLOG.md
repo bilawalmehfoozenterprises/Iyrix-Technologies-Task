@@ -4,9 +4,9 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issues #2 and #3 completed in separate worktrees.
+**Implementation status:** Issues #2, #3, #4, and #9 are implemented; #4 and #9 were built in separate worktrees and integrated on the current branch.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
-**Measured elapsed time:** 0:13 for issue #2 (2026-12-06 08:29–08:42 UTC). Issue #3 and earlier repository preparation time were not reliably measured.
+**Measured elapsed time:** 0:28 across tracked phases for issues #2, #4, and #9, integration, and PR delivery. Issue #3 and earlier repository preparation time were not reliably measured.
 
 ## Planning approach
 
@@ -23,6 +23,7 @@ These are concise summaries of prompts used during project preparation and imple
 3. Keep the architecture guidance feature-first, with a DAL and clear responsibility boundaries; leave feature boundaries to the requirements and codebase.
 4. Implement issue #2's App Router, strict TypeScript, local PostgreSQL, Drizzle configuration, migration, and environment example in a worktree.
 5. Implement issue #3's framework-independent order and mailbox state rules, including invalid transitions, retry, rollup, and partial readiness.
+6. Implement issue #4's Drizzle persistence schema and migration, and issue #9's server-only mock provider adapters in parallel worktrees.
 
 ## AI review corrections
 
@@ -37,12 +38,34 @@ The PRD asks specifically for examples of Claude Code errors. Claude Code was no
 
 No additional AI behavior corrections were recorded during issue #3.
 
+Issue #9 review corrections observed during this phase:
+
+| # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+| --- | --- | --- | --- |
+| 5 | The first provider implementation named an unused request parameter `_request`. | ESLint still reported the parameter as unused. | Removed the unnecessary parameter name; TypeScript confirms a zero-argument implementation satisfies the provider interface. Reviewed and corrected by Codex. |
+| 6 | The deterministic success test initially injected `random() => 1`. | The test source should follow `Math.random`'s `[0, 1)` range, even though that value happened to produce success. | Changed the injected result to `0.99`, which is a valid deterministic success value. Reviewed and corrected by Codex. |
+| 7 | The existing order state test imported `order-state.ts` with a TypeScript extension. | Project typecheck failed with TS5097 because `allowImportingTsExtensions` is not enabled. | Changed the test import to the extensionless project-compatible form; the full project typecheck then passed. Reviewed and corrected by Codex. |
+
+Issue #4 review corrections observed during this phase:
+
+| # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+| --- | --- | --- | --- |
+| 8 | The first schema draft used `foreignKey` without importing it. | Drizzle Kit failed while loading the schema for migration generation. | Imported `foreignKey`; generation then completed. Reviewed and corrected by Codex. |
+| 9 | The first generated tables targeted PostgreSQL `public`. | Review against `drizzle/0000_bootstrap.sql` showed the established schema is `app`. | Changed the enums and tables to use Drizzle's `pgSchema("app")`, then regenerated and inspected the migration. Reviewed and corrected by Codex. |
+| 10 | Parallel work from issues #4 and #9 was combined into one pull request. | The user clarified that future parallel issue work should have one PR per issue, while asking to leave the current PR combined. | Kept PR #21 as requested and added a repository rule requiring issue-scoped PRs for future parallel work. Reviewed and corrected by the user. |
+| 11 | The first schema glob generation proposed a new `CREATE SCHEMA app` migration. | The existing bootstrap migration already creates `app`, but the Drizzle snapshots did not record it. | Added `app` to the bootstrap and order-schema snapshots; regeneration then reported no schema changes. Reviewed and corrected by Codex. |
+
 ## Hand changes
 
 - Refined the initial architecture guidance so it describes reusable boundaries instead of prescribing product features before they were discussed.
 - Added `skills-lock.json` to `.gitignore` at the user's request.
 - For issue #2, selected the requested Next.js App Router and Drizzle/PostgreSQL stack, kept feature tables out of the bootstrap migration, added local Docker Compose configuration, and documented clean setup.
 - For issue #3, reviewed the state rollup so any failed mailbox keeps the order `FAILED` while ready mailboxes and partial readiness remain visible.
+- For issue #4, modeled mailbox work as queued, claimed, retryable, or completed; added claim lease, attempt, and consistency fields, then aligned every table and enum with the existing `app` schema.
+- For issue #9, added a server-only provider contract and mock factory with injectable delay and randomness. Added focused deterministic tests and a package test command; changed the existing state test's import extension after typecheck exposed it.
+- During integration, excluded gitignored local skills and sibling worktrees from lint/typecheck discovery after they caused unrelated errors in repository-wide checks.
+- Added a delivery rule to keep future parallel worktree changes in separate issue-scoped pull requests, while leaving PR #21 combined per the user's direction.
+- Split the order schema into DAL modules by data boundary, changed Drizzle Kit to load them by glob, and recorded the existing `app` schema in prior snapshots so generation does not propose it again.
 - Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
 
 ## Time by phase
@@ -53,6 +76,11 @@ No additional AI behavior corrections were recorded during issue #3.
 | Issue #2 app, runtime, and database foundation | Included in 0:13 elapsed | Measured interval 08:29–08:42 UTC on 2026-12-06; subphase split unavailable. |
 | Issue #2 review and delivery documentation | Included in 0:13 elapsed | `npm ci`, lint, TypeScript check, production build, local migration, database connection check, full npm audit, and HTTP startup completed. |
 | Issue #3 domain rules and review | Not reliably measured | Focused Node test run passed all 7 tests; diff review completed. |
-| **Total reliably tracked** | **0:13 elapsed** | Issue #2 only. Issue #3 and pre-implementation time are excluded because they were not measured. |
+| Issue #4 and #9 parallel implementation | 0:07 elapsed | Started 08:58:59 UTC; both worktrees completed by 09:05:36 UTC. Issue #4 took 0:07 and issue #9 took 0:03 inside that parallel interval. |
+| Issue #9 provider adapters and tests | 0:03 elapsed | Measured from 09:00 to 09:03 UTC on 2026-12-06; worktree implementation and focused review completed. |
+| Integration, documentation, and final checks | 0:06 elapsed through 09:11:25 UTC | Integrated both commits, updated README and architecture notes, excluded ignored local-only files from project checks, and passed typecheck, lint, tests, migration metadata check, and production build. |
+| PR preparation and delivery | 0:02 elapsed through 09:13:52 UTC | Pushed codex/issues-4-9-persistence-providers and opened [PR #21](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/21), which GitHub reports as mergeable. |
+| Schema modularization follow-up | 0:02 elapsed | Started 09:22:05 UTC and completed 09:24:29 UTC. Split the ORM definitions into five table-boundary files plus namespace/enums, verified generation produces no new migration, and passed typecheck, lint, tests, migration metadata check, and production build. |
+| **Total reliably tracked** | **0:30 elapsed** | Includes issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, and the schema modularization follow-up. Issue #3 and pre-implementation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
