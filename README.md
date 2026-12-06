@@ -2,6 +2,8 @@
 
 Internal order management app built with Next.js App Router, strict TypeScript, PostgreSQL, and Drizzle ORM.
 
+Demo video: not recorded yet; the customer and admin workflows are still under development.
+
 ## Local setup
 
 Requirements: Node.js 20.9 or newer, npm, and Docker Compose.
@@ -26,8 +28,14 @@ Open [http://localhost:3000](http://localhost:3000). The Compose health check re
 - `docker compose down` stops PostgreSQL and keeps its data.
 - `docker compose down -v` resets this Compose project's database volume and its local data.
 
-The bootstrap migration creates the `app` schema. Feature tables are added with their owning features in later work items.
+The bootstrap migration creates the `app` schema. The order schema migration creates users, orders, mailbox items, idempotency records, and audit events there.
+
+Run the focused state machine and provider unit tests with:
+
+```sh
+npm test
+```
 
 ## Current scope
 
-This checkout currently contains the app and local database foundation. Login, order workflows, the provisioning worker, seed data, and feature tests are covered by later work items and are not available yet.
+This checkout includes the app and local database foundation, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. The schema migration has been generated but not applied by this change. Login, order workflows, the provisioning worker, seed data, and the order creation integration test remain future work. No demo video is available yet.

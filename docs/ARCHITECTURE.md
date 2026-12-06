@@ -32,12 +32,17 @@ Order status is rolled up from mailbox statuses. Any failed mailbox makes the or
 
 This keeps lifecycle rules independent from Next.js, persistence, and provider code. An event-sourced state model was rejected because each order has a short, fixed lifecycle; explicit transition tables are easier to inspect and test while the audit log remains a separate persistence concern.
 
+### Provider Strategy and mock adapters
+
+The server-only provider contract lives in `src/features/orders/providers/provider.ts`. Google and Microsoft adapters in the same feature implement that contract through a shared mock factory. A worker can select a provider by order provider name and call the same method; injected delay and random sources make provider behavior deterministic in tests. The Strategy pattern keeps provider-specific behavior behind a common interface. Direct provider branching inside the worker was rejected because it would couple orchestration to each provider and make isolated tests harder.
+
 ## Current boundaries
 
 - `src/app/`: Next.js routes, metadata, and page composition.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
+- `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
 - `src/dal/`: ORM schemas and future persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Order and mailbox table definitions, uniqueness rules, audit storage, and durable worker claim fields are implemented. DAL operations, authentication, provider strategies, and the provisioning worker remain future work.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, and mock provider strategies are implemented. DAL operations, authentication, and the provisioning worker remain future work.

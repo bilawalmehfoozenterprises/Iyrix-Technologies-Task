@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // These local-only inputs are gitignored and must not affect repository lint.
+    ".agents/skills/**",
+    ".claude/skills/**",
+    "worktrees/**",
   ]),
 ]);
 

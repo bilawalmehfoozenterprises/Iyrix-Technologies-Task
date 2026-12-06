@@ -61,6 +61,7 @@ Issue #4 review corrections observed during this phase:
 - For issue #3, reviewed the state rollup so any failed mailbox keeps the order `FAILED` while ready mailboxes and partial readiness remain visible.
 - For issue #4, modeled mailbox work as queued, claimed, retryable, or completed; added claim lease, attempt, and consistency fields, then aligned every table and enum with the existing `app` schema.
 - For issue #9, added a server-only provider contract and mock factory with injectable delay and randomness. Added focused deterministic tests and a package test command; changed the existing state test's import extension after typecheck exposed it.
+- During integration, excluded gitignored local skills and sibling worktrees from lint/typecheck discovery after they caused unrelated errors in repository-wide checks.
 - Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
 
 ## Time by phase
@@ -73,7 +74,7 @@ Issue #4 review corrections observed during this phase:
 | Issue #3 domain rules and review | Not reliably measured | Focused Node test run passed all 7 tests; diff review completed. |
 | Issue #4 and #9 parallel implementation | 0:07 elapsed | Started 08:58:59 UTC; both worktrees completed by 09:05:36 UTC. Issue #4 took 0:07 and issue #9 took 0:03 inside that parallel interval. |
 | Issue #9 provider adapters and tests | 0:03 elapsed | Measured from 09:00 to 09:03 UTC on 2026-12-06; worktree implementation and focused review completed. |
-| Integration, documentation, and PR delivery | In progress | Worktree commits are being integrated and reviewed; final elapsed time will be recorded when the PR is created. |
-| **Total reliably tracked** | **0:20 elapsed before integration** | Includes issue #2 and the parallel #4/#9 interval. Issue #3 and pre-implementation time were not reliably measured. |
+| Integration, documentation, and final checks | 0:06 elapsed through 09:11:25 UTC | Integrated both commits, updated README and architecture notes, excluded ignored local-only files from project checks, and passed typecheck, lint, tests, migration metadata check, and production build. PR delivery remains pending. |
+| **Total reliably tracked** | **0:26 elapsed before PR delivery** | Includes issue #2, the parallel #4/#9 interval, and integration/final checks. Issue #3 and pre-implementation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
