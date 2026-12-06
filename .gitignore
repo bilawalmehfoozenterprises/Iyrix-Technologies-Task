@@ -1,0 +1,6 @@
+# Keep local workflow configuration and installed agent skills private.
+.act/
+.agents/skills/
+.claude/skills/
+
+skills-lock.json
