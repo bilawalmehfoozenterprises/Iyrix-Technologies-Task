@@ -145,7 +145,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
 export type ListOrdersInput = {
   scope: OrderReadScope;
-  limit: number;
+  limit?: number;
   offset?: number;
 };
 
@@ -158,7 +158,7 @@ export async function listOrders({ scope, limit, offset = 0 }: ListOrdersInput):
   const database = getDatabase();
   const where = scope.kind === "customer" ? eq(orders.customerId, scope.customerId) : undefined;
 
-  const rows = await database
+  const query = database
     .select({
       id: orders.id,
       reference: orders.reference,
@@ -171,9 +171,11 @@ export async function listOrders({ scope, limit, offset = 0 }: ListOrdersInput):
     })
     .from(orders)
     .where(where)
-    .orderBy(desc(orders.createdAt), desc(orders.id))
-    .limit(limit)
-    .offset(offset);
+    .orderBy(desc(orders.createdAt), desc(orders.id));
+
+  const rows = limit === undefined
+    ? await query
+    : await query.limit(limit).offset(offset);
 
   if (rows.length === 0) {
     return [];
