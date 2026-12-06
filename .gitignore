@@ -3,4 +3,18 @@
 .agents/skills/
 .claude/skills/
 
+/worktrees/
+/node_modules/
+/.next/
+/out/
+/build/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+*.pem
+*.log
+.env*
+!.env.example
+/.vercel/
+
 skills-lock.json
