@@ -53,6 +53,7 @@ Issue #4 review corrections observed during this phase:
 | 8 | The first schema draft used `foreignKey` without importing it. | Drizzle Kit failed while loading the schema for migration generation. | Imported `foreignKey`; generation then completed. Reviewed and corrected by Codex. |
 | 9 | The first generated tables targeted PostgreSQL `public`. | Review against `drizzle/0000_bootstrap.sql` showed the established schema is `app`. | Changed the enums and tables to use Drizzle's `pgSchema("app")`, then regenerated and inspected the migration. Reviewed and corrected by Codex. |
 | 10 | Parallel work from issues #4 and #9 was combined into one pull request. | The user clarified that future parallel issue work should have one PR per issue, while asking to leave the current PR combined. | Kept PR #21 as requested and added a repository rule requiring issue-scoped PRs for future parallel work. Reviewed and corrected by the user. |
+| 11 | The first schema glob generation proposed a new `CREATE SCHEMA app` migration. | The existing bootstrap migration already creates `app`, but the Drizzle snapshots did not record it. | Added `app` to the bootstrap and order-schema snapshots; regeneration then reported no schema changes. Reviewed and corrected by Codex. |
 
 ## Hand changes
 
@@ -64,6 +65,7 @@ Issue #4 review corrections observed during this phase:
 - For issue #9, added a server-only provider contract and mock factory with injectable delay and randomness. Added focused deterministic tests and a package test command; changed the existing state test's import extension after typecheck exposed it.
 - During integration, excluded gitignored local skills and sibling worktrees from lint/typecheck discovery after they caused unrelated errors in repository-wide checks.
 - Added a delivery rule to keep future parallel worktree changes in separate issue-scoped pull requests, while leaving PR #21 combined per the user's direction.
+- Split the order schema into DAL modules by data boundary, changed Drizzle Kit to load them by glob, and recorded the existing `app` schema in prior snapshots so generation does not propose it again.
 - Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
 
 ## Time by phase
@@ -78,6 +80,7 @@ Issue #4 review corrections observed during this phase:
 | Issue #9 provider adapters and tests | 0:03 elapsed | Measured from 09:00 to 09:03 UTC on 2026-12-06; worktree implementation and focused review completed. |
 | Integration, documentation, and final checks | 0:06 elapsed through 09:11:25 UTC | Integrated both commits, updated README and architecture notes, excluded ignored local-only files from project checks, and passed typecheck, lint, tests, migration metadata check, and production build. |
 | PR preparation and delivery | 0:02 elapsed through 09:13:52 UTC | Pushed codex/issues-4-9-persistence-providers and opened [PR #21](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/21), which GitHub reports as mergeable. |
-| **Total reliably tracked** | **0:28 elapsed** | Includes issue #2, the parallel #4/#9 interval, integration/final checks, and PR delivery. Issue #3 and pre-implementation time were not reliably measured. |
+| Schema modularization follow-up | 0:02 elapsed | Started 09:22:05 UTC and completed 09:24:29 UTC. Split the ORM definitions into five table-boundary files plus namespace/enums, verified generation produces no new migration, and passed typecheck, lint, tests, migration metadata check, and production build. |
+| **Total reliably tracked** | **0:30 elapsed** | Includes issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, and the schema modularization follow-up. Issue #3 and pre-implementation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.

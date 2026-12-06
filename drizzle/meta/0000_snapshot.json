@@ -5,7 +5,9 @@
   "dialect": "postgresql",
   "tables": {},
   "enums": {},
-  "schemas": {},
+  "schemas": {
+    "app": "app"
+  },
   "views": {},
   "sequences": {},
   "roles": {},

@@ -18,7 +18,7 @@ Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations
 
 ### Relational persistence constraints and durable worker claims
 
-The order persistence schema is defined in `src/dal/schema.ts` and created by `drizzle/0001_order_persistence.sql` inside the existing PostgreSQL `app` schema. It includes users, orders, mailbox items, idempotency records, and audit events. Database constraints enforce unique order references, one idempotency key per user, one idempotency record per order, mailbox ordinals, foreign-key ownership, and the mailbox-count range.
+The order persistence schema is defined in `src/dal/schema/` and created by `drizzle/0001_order_persistence.sql` inside the existing PostgreSQL `app` schema. Table definitions are split by persistence boundary, with shared enums and schema namespace in their own modules. It includes users, orders, mailbox items, idempotency records, and audit events. Database constraints enforce unique order references, one idempotency key per user, one idempotency record per order, mailbox ordinals, foreign-key ownership, and the mailbox-count range. Drizzle Kit loads the schema modules through a glob in `drizzle.config.ts`.
 
 Mailbox work uses a durable claim state (`QUEUED`, `CLAIMED`, `RETRYABLE`, or `COMPLETED`) with an attempt count, availability time, claim token, and lease expiry. Check constraints keep claim and completion timestamps consistent with the work state. Partial indexes support finding eligible work and expired claims after a worker interruption. A lease-based claim was chosen over an in-memory queue because separate worker runs must recover pending work and avoid claiming the same mailbox concurrently.
 

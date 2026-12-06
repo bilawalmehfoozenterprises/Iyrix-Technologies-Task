@@ -820,7 +820,9 @@
       ]
     }
   },
-  "schemas": {},
+  "schemas": {
+    "app": "app"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},
