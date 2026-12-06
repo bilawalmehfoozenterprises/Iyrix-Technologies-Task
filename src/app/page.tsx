@@ -1,8 +1,9 @@
-export default function Home() {
-  return (
-    <main>
-      <h1>Mailbox Order Manager</h1>
-      <p>The application is ready for local development.</p>
-    </main>
-  );
+import { redirect } from "next/navigation";
+
+import { getCurrentCaller, orderListPath } from "@/server/auth/session";
+
+export default async function Home() {
+  const caller = await getCurrentCaller();
+  if (caller) redirect(orderListPath(caller.role));
+  redirect("/sign-in");
 }
