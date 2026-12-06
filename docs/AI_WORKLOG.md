@@ -52,6 +52,7 @@ Issue #4 review corrections observed during this phase:
 | --- | --- | --- | --- |
 | 8 | The first schema draft used `foreignKey` without importing it. | Drizzle Kit failed while loading the schema for migration generation. | Imported `foreignKey`; generation then completed. Reviewed and corrected by Codex. |
 | 9 | The first generated tables targeted PostgreSQL `public`. | Review against `drizzle/0000_bootstrap.sql` showed the established schema is `app`. | Changed the enums and tables to use Drizzle's `pgSchema("app")`, then regenerated and inspected the migration. Reviewed and corrected by Codex. |
+| 10 | Parallel work from issues #4 and #9 was combined into one pull request. | The user clarified that future parallel issue work should have one PR per issue, while asking to leave the current PR combined. | Kept PR #21 as requested and added a repository rule requiring issue-scoped PRs for future parallel work. Reviewed and corrected by the user. |
 
 ## Hand changes
 
@@ -62,6 +63,7 @@ Issue #4 review corrections observed during this phase:
 - For issue #4, modeled mailbox work as queued, claimed, retryable, or completed; added claim lease, attempt, and consistency fields, then aligned every table and enum with the existing `app` schema.
 - For issue #9, added a server-only provider contract and mock factory with injectable delay and randomness. Added focused deterministic tests and a package test command; changed the existing state test's import extension after typecheck exposed it.
 - During integration, excluded gitignored local skills and sibling worktrees from lint/typecheck discovery after they caused unrelated errors in repository-wide checks.
+- Added a delivery rule to keep future parallel worktree changes in separate issue-scoped pull requests, while leaving PR #21 combined per the user's direction.
 - Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
 
 ## Time by phase
