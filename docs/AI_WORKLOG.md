@@ -2,68 +2,57 @@
 
 ## Status
 
-This log starts during repository preparation, before application implementation. The PRD remains the scope and acceptance source. The work is prioritized as order creation and state transitions, provisioning providers and worker, admin retry and audit views, customer views, then remaining tests and delivery documentation. Work should stop at the PRD's four-hour cap, with unfinished items listed.
+`PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issue #2 implementation completed in Codex at the user's request. The PRD requires Claude Code as the sole AI coding tool; that tool requirement is not met by this Codex implementation and must not be reported as met.
-**Implementation started:** 2026-12-06 08:29 UTC.
-**Implementation finished:** 2026-12-06 08:42 UTC.
-**Implementation time tracked:** 0:13 elapsed; active time and time by subphase are not separately measurable from this session.
-**Time spent before this log was created:** Not measured; no reliable duration is available.
+**Implementation status:** Issues #2 and #3 completed in separate worktrees.
+**Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
+**Measured elapsed time:** 0:13 for issue #2 (2026-12-06 08:29–08:42 UTC). Issue #3 and earlier repository preparation time were not reliably measured.
 
 ## Planning approach
 
-- Treat `PRD.md` as the acceptance checklist and keep project guidance focused on implementation constraints rather than preselecting product feature boundaries.
-- Work in small, coherent changes and review generated code against authorization, idempotency, valid state transitions, audit history, and safe worker claiming.
-- Implement and record each priority slice within the four-hour limit. Track phase time as work happens instead of estimating it afterward.
-- The repository setup and planning in this session used Codex. The PRD specifies Claude Code CLI for implementation; Claude Code has not been used in this preparation phase. Do not present this preparation as Claude Code evidence or claim the PRD's tool requirement was met.
+- Treat `PRD.md` as the acceptance checklist and let requirements and existing code determine feature boundaries.
+- Work in small, coherent changes and review generated code against the repository rules and the relevant issue criteria.
+- Track elapsed time when possible rather than estimating it afterward. Stop at the PRD's four-hour cap and list unfinished work.
 
 ## Key prompts so far
 
-These are concise summaries of prompts used during project preparation, not implementation prompts:
+These are concise summaries of prompts used during project preparation and implementation, not exact quotations:
 
 1. Create the root product requirements document for the Mailbox Order Manager from the supplied task brief.
-2. Set up the project rules and skills for both Claude and Codex, using the ACT workflow and Next.js wrappers.
-3. Keep the architecture guidance strict and feature-first, with a DAL and clear feature folders for actions, queries, components, and hooks; leave actual feature boundaries to the requirements and implementation.
-4. Add the layman-friendly code explanation guidance for implementation and reference it from `AGENTS.md`.
-5. Add the post-merge cleanup guidance and ensure private/local workflow and skill files are ignored.
-
-Add 3–5 prompts that materially steer implementation here as implementation begins. Keep them concise and do not reconstruct prompt text from memory as an exact quotation.
-
-Implementation prompts (summaries):
-
-1. Implement GitHub issue #2 in a Git worktree.
-2. Bootstrap only the App Router, strict TypeScript, local PostgreSQL with Docker Compose, Drizzle connection/configuration, migration support, and `.env.example` required by issue #2.
-3. Follow the repository's Next.js ACT wrapper, feature-boundary rules, and local runtime/database acceptance criteria.
+2. Set up project rules and skills for both Claude and Codex, using the ACT workflow and Next.js wrappers.
+3. Keep the architecture guidance feature-first, with a DAL and clear responsibility boundaries; leave feature boundaries to the requirements and codebase.
+4. Implement issue #2's App Router, strict TypeScript, local PostgreSQL, Drizzle configuration, migration, and environment example in a worktree.
+5. Implement issue #3's framework-independent order and mailbox state rules, including invalid transitions, retry, rollup, and partial readiness.
 
 ## AI review corrections
 
-The PRD specifically asks for examples of Claude Code errors. This implementation was done in Codex at the user's request, so the corrections below are honest Codex review findings and do not satisfy that Claude-specific evidence requirement. Add further corrections as they occur; do not relabel these as Claude output.
+The PRD asks specifically for examples of Claude Code errors. Claude Code was not used; the entries below are Codex corrections and do not satisfy that Claude-specific evidence requirement.
 
 | # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
 | --- | --- | --- | --- |
 | 1 | Tried to initialize create-next-app in the existing repository root. | The CLI refused because it would conflict with the repository's instruction files. | Generated the starter in `/private/tmp` and selectively merged app files, preserving project guidance. Reviewed and corrected by Codex. |
-| 2 | The generated starter config enabled Cache Components and partial prefetching and included Tailwind tooling, although issue #2 asks only for the app/runtime foundation. | These saved CLI defaults added unrelated configuration and dependencies. | Replaced the generated Next config with a minimal config and removed Tailwind setup from the app CSS and package manifest. Reviewed and corrected by Codex. |
-| 3 | The initial database check command ran the server-only module under Node's default package condition. | The `server-only` marker correctly threw outside the React server condition, so the connectivity check could not execute. | Changed `db:check` to run Node with `--conditions=react-server`; the connection check now succeeds against the local PostgreSQL container. Reviewed and corrected by Codex. |
-| 4 | The first Drizzle Kit dependency tree included `esbuild` 0.18.x, which npm audit flagged for a development-server request-origin issue. | The advisory was in a development-only transitive dependency, but it still affected the default dependency audit. | Added an npm override to resolve `esbuild` to patched 0.28.2. A full `npm audit` now reports zero vulnerabilities; migration and lint commands still pass. Reviewed and corrected by Codex. |
+| 2 | The generated starter config enabled Cache Components and partial prefetching and included Tailwind tooling, although issue #2 asks only for the app/runtime foundation. | These saved CLI defaults added unrelated configuration and dependencies. | Replaced the generated Next config with a minimal config and removed Tailwind setup. Reviewed and corrected by Codex. |
+| 3 | The initial database check command ran the server-only module under Node's default package condition. | The `server-only` marker correctly threw outside the React server condition, so the connectivity check could not execute. | Changed `db:check` to run Node with `--conditions=react-server`; the check then succeeded against local PostgreSQL. Reviewed and corrected by Codex. |
+| 4 | The first Drizzle Kit dependency tree included `esbuild` 0.18.x, which npm audit flagged for a development-server request-origin issue. | The advisory was in a development-only transitive dependency, but it still affected the default dependency audit. | Added an npm override to resolve `esbuild` to patched 0.28.2. A full `npm audit` reports zero vulnerabilities; migration and lint still pass. Reviewed and corrected by Codex. |
+
+No additional AI behavior corrections were recorded during issue #3.
 
 ## Hand changes
 
-- During project setup, manually refined the architecture guidance after an initial draft prescribed concrete product feature boundaries before they had been discussed. The guidance now describes reusable boundaries and requires feature boundaries to follow the PRD and codebase.
+- Refined the initial architecture guidance so it describes reusable boundaries instead of prescribing product features before they were discussed.
 - Added `skills-lock.json` to `.gitignore` at the user's request.
-- Chose the issue's requested Next.js App Router and Drizzle/PostgreSQL stack, kept feature tables out of the bootstrap migration, and added a local-only Docker Compose database plus connection check.
-- Replaced create-next-app's saved Cache Components and Tailwind defaults with a minimal app configuration suited to issue #2.
-- Overrode Drizzle Kit's vulnerable nested `esbuild` with 0.28.2 after reviewing the npm audit advisory.
-
-Record substantive implementation edits made by hand here, including what changed and why.
+- For issue #2, selected the requested Next.js App Router and Drizzle/PostgreSQL stack, kept feature tables out of the bootstrap migration, added local Docker Compose configuration, and documented clean setup.
+- For issue #3, reviewed the state rollup so any failed mailbox keeps the order `FAILED` while ready mailboxes and partial readiness remain visible.
+- Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
 
 ## Time by phase
 
 | Phase | Time | Status / notes |
 | --- | --- | --- |
-| PRD and repository guidance preparation | Not measured | Completed before this log was created; duration cannot be reconstructed reliably. |
-| App, runtime, and local database foundation | Included in combined 0:12 elapsed | Phase split is not separately measurable. |
-| Review, acceptance verification, and setup documentation | Included in combined 0:12 elapsed | `npm ci`, lint, TypeScript check, production build, local migration, database connection check, full npm audit, and HTTP app startup completed. No tests were added or run. |
-| Worktree commits and final review | Included in combined 0:13 elapsed | Three small commits created; working tree clean at completion. |
-| **Total tracked** | **0:13 elapsed** | 2026-12-06 08:29–08:42 UTC. Earlier repository preparation time is unknown and excluded. |
+| PRD and repository guidance preparation | Not measured | Completed before implementation; duration cannot be reconstructed reliably. |
+| Issue #2 app, runtime, and database foundation | Included in 0:13 elapsed | Measured interval 08:29–08:42 UTC on 2026-12-06; subphase split unavailable. |
+| Issue #2 review and delivery documentation | Included in 0:13 elapsed | `npm ci`, lint, TypeScript check, production build, local migration, database connection check, full npm audit, and HTTP startup completed. |
+| Issue #3 domain rules and review | Not reliably measured | Focused Node test run passed all 7 tests; diff review completed. |
+| **Total reliably tracked** | **0:13 elapsed** | Issue #2 only. Issue #3 and pre-implementation time are excluded because they were not measured. |
 
-Update this table as work proceeds. Keep measured working time separate from elapsed wall-clock time, and list unfinished work when the four-hour cap is reached.
+The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
