@@ -1,0 +1,280 @@
+import "server-only";
+
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+
+import { auditEvents } from "@/dal/schema/audit-events";
+import { idempotencyRecords } from "@/dal/schema/idempotency-records";
+import { mailboxItems } from "@/dal/schema/mailbox-items";
+import { orders } from "@/dal/schema/orders";
+import { getDatabase } from "@/server/database";
+
+export type OrderReadScope =
+  | { kind: "customer"; customerId: string }
+  | { kind: "admin" };
+
+export type OrderListItem = {
+  id: string;
+  reference: string;
+  domain: string;
+  provider: "GOOGLE" | "MICROSOFT";
+  mailboxCount: number;
+  status: "PENDING" | "PROVISIONING" | "ACTIVE" | "FAILED";
+  createdAt: Date;
+  updatedAt: Date;
+  mailboxStatusCounts: Partial<Record<OrderListItem["status"], number>>;
+};
+
+export type OrderDetail = OrderListItem & {
+  mailboxes: Array<{
+    id: string;
+    ordinal: number;
+    status: OrderListItem["status"];
+    createdAt: Date;
+    updatedAt: Date;
+  }>;
+  auditEvents: Array<{
+    id: string;
+    entityType: "ORDER" | "MAILBOX";
+    fromStatus: OrderListItem["status"] | null;
+    toStatus: OrderListItem["status"];
+    actorType: "CUSTOMER" | "ADMIN" | "WORKER" | "SYSTEM";
+    createdAt: Date;
+  }>;
+};
+
+export type CreateOrderInput = {
+  customerId: string;
+  reference: string;
+  domain: string;
+  provider: "GOOGLE" | "MICROSOFT";
+  mailboxCount: number;
+  idempotencyKey: string;
+  requestHash: string;
+};
+
+export type CreateOrderResult =
+  | { kind: "created"; orderId: string; reference: string }
+  | { kind: "replayed"; orderId: string; reference: string }
+  | { kind: "idempotency-conflict" };
+
+/**
+ * Creates the order, mailbox rows, first audit entry, and idempotency record together.
+ * A transaction-scoped lock makes simultaneous requests with the same customer key
+ * reuse the first order or report that the key was reused for different input.
+ * `customerId` must come from the authenticated customer context established by the service.
+ */
+export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
+  const database = getDatabase();
+
+  return database.transaction(async (transaction) => {
+    await transaction.execute(sql`
+      select pg_advisory_xact_lock(
+        hashtext(${input.customerId}),
+        hashtext(${input.idempotencyKey})
+      )
+    `);
+
+    const [existingRequest] = await transaction
+      .select({
+        requestHash: idempotencyRecords.requestHash,
+        orderId: orders.id,
+        reference: orders.reference,
+      })
+      .from(idempotencyRecords)
+      .innerJoin(orders, eq(idempotencyRecords.orderId, orders.id))
+      .where(
+        and(
+          eq(idempotencyRecords.userId, input.customerId),
+          eq(idempotencyRecords.key, input.idempotencyKey),
+        ),
+      )
+      .limit(1);
+
+    if (existingRequest) {
+      return existingRequest.requestHash === input.requestHash
+        ? {
+            kind: "replayed",
+            orderId: existingRequest.orderId,
+            reference: existingRequest.reference,
+          }
+        : { kind: "idempotency-conflict" };
+    }
+
+    const [order] = await transaction
+      .insert(orders)
+      .values({
+        reference: input.reference,
+        customerId: input.customerId,
+        domain: input.domain,
+        provider: input.provider,
+        mailboxCount: input.mailboxCount,
+      })
+      .returning({ id: orders.id, reference: orders.reference });
+
+    if (!order) {
+      throw new Error("Order insert did not return a record.");
+    }
+
+    await transaction.insert(mailboxItems).values(
+      Array.from({ length: input.mailboxCount }, (_, index) => ({
+        orderId: order.id,
+        ordinal: index + 1,
+      })),
+    );
+
+    await transaction.insert(idempotencyRecords).values({
+      userId: input.customerId,
+      key: input.idempotencyKey,
+      requestHash: input.requestHash,
+      orderId: order.id,
+    });
+
+    await transaction.insert(auditEvents).values({
+      orderId: order.id,
+      entityType: "ORDER",
+      fromStatus: null,
+      toStatus: "PENDING",
+      actorType: "CUSTOMER",
+      actorUserId: input.customerId,
+    });
+
+    return { kind: "created", orderId: order.id, reference: order.reference };
+  });
+}
+
+export type ListOrdersInput = {
+  scope: OrderReadScope;
+  limit: number;
+  offset?: number;
+};
+
+/**
+ * Lists orders for one customer or for an admin-authorized caller.
+ * Customer filtering is applied in SQL so another customer's rows never enter the result.
+ * Services must establish the caller's identity and role before choosing the scope.
+ */
+export async function listOrders({ scope, limit, offset = 0 }: ListOrdersInput): Promise<OrderListItem[]> {
+  const database = getDatabase();
+  const where = scope.kind === "customer" ? eq(orders.customerId, scope.customerId) : undefined;
+
+  const rows = await database
+    .select({
+      id: orders.id,
+      reference: orders.reference,
+      domain: orders.domain,
+      provider: orders.provider,
+      mailboxCount: orders.mailboxCount,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      updatedAt: orders.updatedAt,
+    })
+    .from(orders)
+    .where(where)
+    .orderBy(desc(orders.createdAt), desc(orders.id))
+    .limit(limit)
+    .offset(offset);
+
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const counts = await database
+    .select({
+      orderId: mailboxItems.orderId,
+      status: mailboxItems.status,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(mailboxItems)
+    .where(inArray(mailboxItems.orderId, rows.map(({ id }) => id)))
+    .groupBy(mailboxItems.orderId, mailboxItems.status);
+
+  const countsByOrder = new Map<string, Partial<Record<OrderListItem["status"], number>>>();
+  for (const row of counts) {
+    const orderCounts = countsByOrder.get(row.orderId) ?? {};
+    orderCounts[row.status] = row.count;
+    countsByOrder.set(row.orderId, orderCounts);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    mailboxStatusCounts: countsByOrder.get(row.id) ?? {},
+  }));
+}
+
+export type GetOrderDetailInput = {
+  scope: OrderReadScope;
+  orderId: string;
+};
+
+/**
+ * Returns the detail view only when the requested order is in the caller's scope.
+ * Missing and out-of-scope customer orders both return null, avoiding an ownership leak.
+ */
+export async function getOrderDetail({ scope, orderId }: GetOrderDetailInput): Promise<OrderDetail | null> {
+  const database = getDatabase();
+  const conditions = [eq(orders.id, orderId)];
+  if (scope.kind === "customer") {
+    conditions.push(eq(orders.customerId, scope.customerId));
+  }
+
+  const [order] = await database
+    .select({
+      id: orders.id,
+      reference: orders.reference,
+      domain: orders.domain,
+      provider: orders.provider,
+      mailboxCount: orders.mailboxCount,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      updatedAt: orders.updatedAt,
+    })
+    .from(orders)
+    .where(and(...conditions))
+    .limit(1);
+
+  if (!order) {
+    return null;
+  }
+
+  const [mailboxes, events] = await Promise.all([
+    database
+      .select({
+        id: mailboxItems.id,
+        ordinal: mailboxItems.ordinal,
+        status: mailboxItems.status,
+        createdAt: mailboxItems.createdAt,
+        updatedAt: mailboxItems.updatedAt,
+      })
+      .from(mailboxItems)
+      .where(eq(mailboxItems.orderId, order.id))
+      .orderBy(mailboxItems.ordinal),
+    database
+      .select({
+        id: auditEvents.id,
+        entityType: auditEvents.entityType,
+        fromStatus: auditEvents.fromStatus,
+        toStatus: auditEvents.toStatus,
+        actorType: auditEvents.actorType,
+        createdAt: auditEvents.createdAt,
+      })
+      .from(auditEvents)
+      .where(eq(auditEvents.orderId, order.id))
+      .orderBy(desc(auditEvents.createdAt), desc(auditEvents.id)),
+  ]);
+
+  const counts = await database
+    .select({
+      status: mailboxItems.status,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(mailboxItems)
+    .where(eq(mailboxItems.orderId, order.id))
+    .groupBy(mailboxItems.status);
+
+  const mailboxStatusCounts: OrderListItem["mailboxStatusCounts"] = {};
+  for (const row of counts) {
+    mailboxStatusCounts[row.status] = row.count;
+  }
+
+  return { ...order, mailboxStatusCounts, mailboxes, auditEvents: events };
+}
