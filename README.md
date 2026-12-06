@@ -46,4 +46,4 @@ npm test
 
 ## Current scope
 
-This checkout includes the app and local database foundation, seeded sign-in with role checks, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. Order listing data, order workflows, the provisioning worker, and the order creation integration test remain future work. No demo video is available yet.
+This checkout includes the app and local database foundation, seeded sign-in with role checks, the customer order list, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. The admin order list, order detail, order creation workflow, provisioning worker, and demo video remain future work. No demo video is available yet.
