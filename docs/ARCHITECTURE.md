@@ -12,6 +12,10 @@ Next.js URLs and page composition live in `src/app/`. The starter page is a Serv
 
 Database schema definitions and server-only persistence functions live in `src/dal/`, while the shared PostgreSQL pool and Drizzle connection live in `src/server/database.ts`. `src/dal/orders.ts` creates orders, mailbox rows, idempotency records, and the initial audit entry in one transaction; list and detail reads return small DTOs and apply customer ownership filters in SQL. Services establish the caller's identity and role before selecting a customer or admin read scope. Centralizing persistence here keeps SQL and ownership filters out of routes and UI; direct ORM access from feature code was rejected because it would make those boundaries harder to review consistently.
 
+### Customer order-list query
+
+`src/features/orders/queries/customer-order-list.ts` loads the signed-in customer's newest orders through a customer-scoped DAL query. The `/customer/orders` Server Component renders a desktop table or stacked mobile cards, including requested and ready mailbox counts, and preserves the list URL when linking to order detail. The customer list query stays on the server so caller identity and database access never enter the browser bundle; a broad client-side list was rejected because it would expose more order data and duplicate server authorization.
+
 ### Versioned SQL migrations
 
 Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations live in `drizzle/`. The bootstrap migration creates the `app` schema without introducing feature tables. Each later schema change can be reviewed and reproduced from migration history. Applying schema changes only with `drizzle-kit push` was rejected because it does not provide a committed migration history for clean setup and review.
@@ -40,7 +44,7 @@ The server-only provider contract lives in `src/features/orders/providers/provid
 
 Authentication code lives in `src/features/auth/`, `src/server/auth/`, and `src/dal/auth.ts`. Passwords are stored as salted scrypt digests, and sign-in creates a random opaque cookie token whose hash is saved with an expiry in PostgreSQL. Each protected Server Component or action resolves the current user and role from that database session; client form fields never supply caller identity. `requireRole` applies the admin/customer boundary on protected pages, while issue-owned order services should pass the returned caller ID into scoped DAL functions. A signed user object stored entirely in a cookie was rejected because the database-backed session can be revoked on sign-out and role changes are read on the next request.
 
-The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. These list routes currently show their role-specific empty state while the order DAL read functions are implemented separately.
+The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. The customer order list now reads through its feature query; admin listing and order detail are implemented in separate screen work items.
 
 ## Current boundaries
 
@@ -48,9 +52,11 @@ The same sign-in form redirects customers to `/customer/orders` and admins to `/
 - `src/features/auth/`: validated sign-in and sign-out form action plus server-rendered form.
 - `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
+- `src/features/orders/queries/`: server-only order-list queries that return scoped read DTOs.
+- `src/features/orders/components/`: customer order list composition with responsive table and card views.
 - `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
 - `src/dal/`: ORM schemas and server-only order/mailbox persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, order/mailbox DAL operations, and seeded authentication are implemented. Order creation workflows, live order-list data, and the provisioning worker remain future work.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, customer order listing, order/mailbox DAL operations, and seeded authentication are implemented. Order creation workflows, admin listing, order detail, and the provisioning worker remain future work.
