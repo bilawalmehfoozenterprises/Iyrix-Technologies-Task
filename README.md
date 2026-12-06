@@ -55,4 +55,4 @@ The integration command refuses remote hosts and database names that do not end 
 
 ## Current scope
 
-This checkout includes the app and local database foundation, seeded sign-in with role checks, validated and idempotent order creation, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. Admin and customer order views, the provisioning worker, and the demo video remain future work.
+This checkout includes the app and local database foundation, seeded sign-in with role checks, the responsive customer new-order sheet, validated and idempotent order creation, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. Customer/admin order-list pages, order detail, the provisioning worker, and the demo video remain future work.

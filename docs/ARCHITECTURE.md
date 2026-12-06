@@ -16,6 +16,10 @@ Database schema definitions and server-only persistence functions live in `src/d
 
 The create-order contract is validated at the Server Action boundary in `src/features/orders/schemas/` and `src/features/orders/actions/`. `src/features/orders/services/create-order.ts` resolves the signed-in customer, normalizes the provider, hashes the normalized order payload, and delegates all writes to the DAL. The database stores a unique customer/key pair in the same transaction as the order, mailbox rows, and first audit event. A repeated key with the same payload returns the original order; a changed payload receives a safe conflict result. The durable uniqueness and transaction lock were selected over an in-memory duplicate check because application-only checks race when submissions arrive together.
 
+### Focused New Order form
+
+The `/customer/orders/new` Server Component verifies the customer role before rendering `src/features/orders/components/new-order-sheet.tsx`. That small Client Component provides the desktop side sheet and mobile bottom sheet; its form state, field errors, submission status, and retry key live in `src/features/orders/hooks/use-create-order-form.ts`. The hook calls the validated Server Action and retains the same key when a lost response could hide a committed order, while changed input receives a fresh key. Keeping the async form workflow in a feature hook leaves the sheet focused on accessible presentation; making the whole route a Client Component was rejected because it would move server-only auth and data boundaries into browser code.
+
 ### Versioned SQL migrations
 
 Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations live in `drizzle/`. The bootstrap migration creates the `app` schema without introducing feature tables. Each later schema change can be reviewed and reproduced from migration history. Applying schema changes only with `drizzle-kit push` was rejected because it does not provide a committed migration history for clean setup and review.
@@ -53,9 +57,10 @@ The same sign-in form redirects customers to `/customer/orders` and admins to `/
 - `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
 - `src/features/orders/schemas/`, `actions/`, and `services/`: create-order input validation, client-safe Server Action response, customer authorization, payload fingerprint, and creation workflow.
+- `src/features/orders/hooks/` and `components/`: focused customer form state/retry behavior and responsive order-entry sheet presentation.
 - `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
 - `src/dal/`: ORM schemas and server-only order/mailbox persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, order/mailbox DAL operations, and seeded authentication are implemented. Live order-list data and the provisioning worker remain future work.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, the responsive customer order-entry sheet, order/mailbox DAL operations, and seeded authentication are implemented. Live order-list data and the provisioning worker remain future work.
