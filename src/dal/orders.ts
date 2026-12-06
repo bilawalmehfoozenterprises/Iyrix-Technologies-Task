@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import { auditEvents } from "@/dal/schema/audit-events";
 import { idempotencyRecords } from "@/dal/schema/idempotency-records";
 import { mailboxItems } from "@/dal/schema/mailbox-items";
 import { orders } from "@/dal/schema/orders";
+import { users } from "@/dal/schema/users";
 import { getDatabase } from "@/server/database";
 
 export type OrderReadScope =
@@ -199,6 +200,90 @@ export async function listOrders({ scope, limit, offset = 0 }: ListOrdersInput):
     ...row,
     mailboxStatusCounts: countsByOrder.get(row.id) ?? {},
   }));
+}
+
+export type AdminOrderListItem = {
+  id: string;
+  reference: string;
+  customerEmail: string;
+  domain: string;
+  provider: OrderListItem["provider"];
+  mailboxCount: number;
+  readyCount: number;
+  status: OrderListItem["status"];
+  createdAt: Date;
+};
+
+export type ListAdminOrdersInput = {
+  status?: OrderListItem["status"];
+  provider?: OrderListItem["provider"];
+  limit: number;
+  offset: number;
+};
+
+/**
+ * Returns a filtered page of orders with the customer and ready mailbox count.
+ * The admin query checks the caller's role before it chooses this all-customer read path.
+ */
+export async function listAdminOrders({
+  status,
+  provider,
+  limit,
+  offset,
+}: ListAdminOrdersInput): Promise<{ items: AdminOrderListItem[]; total: number }> {
+  const database = getDatabase();
+  const conditions: SQL[] = [];
+  if (status) conditions.push(eq(orders.status, status));
+  if (provider) conditions.push(eq(orders.provider, provider));
+  const where = conditions.length ? and(...conditions) : undefined;
+
+  const [totalRows, rows] = await Promise.all([
+    database.select({ total: count() }).from(orders).where(where),
+    database
+      .select({
+        id: orders.id,
+        reference: orders.reference,
+        customerEmail: users.email,
+        domain: orders.domain,
+        provider: orders.provider,
+        mailboxCount: orders.mailboxCount,
+        status: orders.status,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .innerJoin(users, eq(orders.customerId, users.id))
+      .where(where)
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .limit(limit)
+      .offset(offset),
+  ]);
+
+  if (rows.length === 0) {
+    return { items: [], total: totalRows[0]?.total ?? 0 };
+  }
+
+  const mailboxCounts = await database
+    .select({
+      orderId: mailboxItems.orderId,
+      status: mailboxItems.status,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(mailboxItems)
+    .where(inArray(mailboxItems.orderId, rows.map(({ id }) => id)))
+    .groupBy(mailboxItems.orderId, mailboxItems.status);
+
+  const readyByOrder = new Map<string, number>();
+  for (const row of mailboxCounts) {
+    if (row.status === "ACTIVE") readyByOrder.set(row.orderId, row.count);
+  }
+
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      readyCount: readyByOrder.get(row.id) ?? 0,
+    })),
+    total: totalRows[0]?.total ?? 0,
+  };
 }
 
 export type GetOrderDetailInput = {
