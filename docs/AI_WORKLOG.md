@@ -4,9 +4,11 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issues #2, #3, #4, and #9 are implemented; #4 and #9 were built in separate worktrees and integrated on the current branch.
+**Implementation status:** Issues #2, #3, #4, #5, and #9 are implemented; #4 and #9 were built in separate worktrees and integrated on the current branch.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
-**Measured elapsed time:** 0:28 across tracked phases for issues #2, #4, and #9, integration, and PR delivery. Issue #3 and earlier repository preparation time were not reliably measured.
+**Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
+
+**Current phase:** Issue #5 DAL implementation completed at 09:35:26 UTC on 2026-12-06 (0:03:36 elapsed).
 
 ## Planning approach
 
@@ -18,12 +20,11 @@
 
 These are concise summaries of prompts used during project preparation and implementation, not exact quotations:
 
-1. Create the root product requirements document for the Mailbox Order Manager from the supplied task brief.
-2. Set up project rules and skills for both Claude and Codex, using the ACT workflow and Next.js wrappers.
-3. Keep the architecture guidance feature-first, with a DAL and clear responsibility boundaries; leave feature boundaries to the requirements and codebase.
-4. Implement issue #2's App Router, strict TypeScript, local PostgreSQL, Drizzle configuration, migration, and environment example in a worktree.
-5. Implement issue #3's framework-independent order and mailbox state rules, including invalid transitions, retry, rollup, and partial readiness.
-6. Implement issue #4's Drizzle persistence schema and migration, and issue #9's server-only mock provider adapters in parallel worktrees.
+1. Create the Mailbox Order Manager PRD and project-specific ACT guidance from the supplied task requirements.
+2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
+3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
+4. Implement issue #4's persistence schema and issue #9's server-only provider adapters in separate worktrees.
+5. Implement issue #5's server-only order/mailbox DAL with ownership scoping, safe DTOs, and transactional persistence in its own worktree.
 
 ## AI review corrections
 
@@ -55,6 +56,12 @@ Issue #4 review corrections observed during this phase:
 | 10 | Parallel work from issues #4 and #9 was combined into one pull request. | The user clarified that future parallel issue work should have one PR per issue, while asking to leave the current PR combined. | Kept PR #21 as requested and added a repository rule requiring issue-scoped PRs for future parallel work. Reviewed and corrected by the user. |
 | 11 | The first schema glob generation proposed a new `CREATE SCHEMA app` migration. | The existing bootstrap migration already creates `app`, but the Drizzle snapshots did not record it. | Added `app` to the bootstrap and order-schema snapshots; regeneration then reported no schema changes. Reviewed and corrected by Codex. |
 
+Issue #5 review corrections observed during this phase:
+
+| # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+| --- | --- | --- | --- |
+| 12 | The first DAL draft imported the unused `lt` comparison helper. | ESLint reported the unused import during the first static check. | Removed it, reran TypeScript and lint successfully, and checked the final diff. Reviewed and corrected by Codex. |
+
 ## Hand changes
 
 - Refined the initial architecture guidance so it describes reusable boundaries instead of prescribing product features before they were discussed.
@@ -67,6 +74,8 @@ Issue #4 review corrections observed during this phase:
 - Added a delivery rule to keep future parallel worktree changes in separate issue-scoped pull requests, while leaving PR #21 combined per the user's direction.
 - Split the order schema into DAL modules by data boundary, changed Drizzle Kit to load them by glob, and recorded the existing `app` schema in prior snapshots so generation does not propose it again.
 - Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
+- For issue #5, added server-only order creation and scoped list/detail reads under `src/dal/orders.ts`. Creation stores the order, mailbox rows, idempotency mapping, and initial audit event in one transaction; a transaction-scoped key lock handles concurrent retries. DTOs omit worker state, claim data, internal error strings, and actor user IDs.
+- Updated `docs/ARCHITECTURE.md` to describe the DAL's location, caller scope, and reason for keeping persistence centralized.
 
 ## Time by phase
 
@@ -81,7 +90,9 @@ Issue #4 review corrections observed during this phase:
 | Integration, documentation, and final checks | 0:06 elapsed through 09:11:25 UTC | Integrated both commits, updated README and architecture notes, excluded ignored local-only files from project checks, and passed typecheck, lint, tests, migration metadata check, and production build. |
 | PR preparation and delivery | 0:02 elapsed through 09:13:52 UTC | Pushed codex/issues-4-9-persistence-providers and opened [PR #21](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/21), which GitHub reports as mergeable. |
 | Schema modularization follow-up | 0:02 elapsed | Started 09:22:05 UTC and completed 09:24:29 UTC. Split the ORM definitions into five table-boundary files plus namespace/enums, verified generation produces no new migration, and passed typecheck, lint, tests, migration metadata check, and production build. |
-| **Total reliably tracked** | **0:30 elapsed** | Includes issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, and the schema modularization follow-up. Issue #3 and pre-implementation time were not reliably measured. |
+| Issue #5 DAL implementation and review | 0:03:36 elapsed | Started 09:31:50 UTC and completed 09:35:26 UTC on 2026-12-06. TypeScript, lint, and `git diff --check` passed. No tests were added or run in this task. |
+| Issue #5 review and PR delivery | 0:02:02 elapsed | Reviewed the DAL diff, pushed the issue branch, and opened PR #22 at 09:37:28 UTC on 2026-12-06. GitHub reports it mergeable. |
+| **Total reliably tracked** | **0:35:38 elapsed** | Includes previously tracked issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, schema modularization, and issue #5 review/delivery. Issue #3 and earlier repository preparation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
 

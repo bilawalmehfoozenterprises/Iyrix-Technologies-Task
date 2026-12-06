@@ -10,7 +10,7 @@ Next.js URLs and page composition live in `src/app/`. The starter page is a Serv
 
 ### Data Access Layer boundary
 
-Database schema definitions live in `src/dal/`, while the shared PostgreSQL pool and Drizzle connection live in `src/server/database.ts`. Feature queries and services will call DAL modules rather than importing the ORM client from UI or route files. This keeps SQL and persistence decisions behind a server-only boundary.
+Database schema definitions and server-only persistence functions live in `src/dal/`, while the shared PostgreSQL pool and Drizzle connection live in `src/server/database.ts`. `src/dal/orders.ts` creates orders, mailbox rows, idempotency records, and the initial audit entry in one transaction; list and detail reads return small DTOs and apply customer ownership filters in SQL. Services establish the caller's identity and role before selecting a customer or admin read scope. Centralizing persistence here keeps SQL and ownership filters out of routes and UI; direct ORM access from feature code was rejected because it would make those boundaries harder to review consistently.
 
 ### Versioned SQL migrations
 
@@ -49,8 +49,8 @@ The same sign-in form redirects customers to `/customer/orders` and admins to `/
 - `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
 - `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
-- `src/dal/`: ORM schemas and server-only persistence operations.
+- `src/dal/`: ORM schemas and server-only order/mailbox persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, and mock provider strategies are implemented. DAL operations, authentication, and the provisioning worker remain future work.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, order/mailbox DAL operations, and seeded authentication are implemented. Order creation workflows, live order-list data, and the provisioning worker remain future work.
