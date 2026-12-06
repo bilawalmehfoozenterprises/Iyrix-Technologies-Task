@@ -31,7 +31,7 @@ export async function signIn(formData: FormData): Promise<void> {
   }
 
   await startSession(user.id);
-  redirect(orderListPath(user.role));
+  redirect(`${orderListPath(user.role)}?signedIn=1`);
 }
 
 export async function signOut(): Promise<void> {

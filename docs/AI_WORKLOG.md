@@ -100,5 +100,12 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Time tracking: started at 09:32:45 UTC and ended at 09:45:51 UTC on 2026-12-06; 0:13 elapsed for planning, implementation, migration generation, review, lint, typecheck, and commits.
 - PR review and delivery: 0:01:06 elapsed from phase completion to opening PR #23 at 09:46:57 UTC. GitHub reports it mergeable.
 - This issue's reliably tracked total is 0:14:06.
+
+### Sign-in toast refinement
+
+- AI review correction: The first sign-in draft showed an inline Alert for failures and no success feedback. The user asked for shadcn toasts for sign-in failure and success. Added the shadcn Base Toast component, a shared client notice component, and one-time error/success notices after the server redirects.
+- Hand changes: Replaced the inline failure alert with the shadcn toast, added a success toast after login, and mounted the shadcn Toaster in the root layout. The toast client component clears its notice query through the Next.js router so refresh does not repeat it.
+- Checks: `npm run lint`, `npm run typecheck -- --incremental false`, and `git diff --check` passed. No tests were run.
+- Time tracking: The start time for this follow-up was not captured; it ended at 09:53:06 UTC on 2026-12-06, so elapsed time is not reliably measured.
 - Checks: `npm run lint` passed; `npm run typecheck -- --incremental false` passed. No tests were added or run, per parent direction. The first typecheck attempt could not write its incremental cache in the managed worktree; disabling incremental output resolved that environment limitation.
 - Commits: `b3e67a5` (database-backed sessions and seed foundation); `b52b39d` (sign-in, role gates, UI, and setup docs).

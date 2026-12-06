@@ -1,10 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { AuthToast } from "@/features/auth/components/auth-toast";
 import { signOut } from "@/features/auth/actions/auth-actions";
 import { requireRole } from "@/server/auth/session";
 
-export default async function AdminOrdersPage() {
+type AdminOrdersPageProps = {
+  searchParams: Promise<{ signedIn?: string }>;
+};
+
+export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageProps) {
   const caller = await requireRole("ADMIN");
+  const { signedIn } = await searchParams;
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-4 py-10">
@@ -24,6 +30,7 @@ export default async function AdminOrdersPage() {
           Orders will appear here.
         </CardContent>
       </Card>
+      <AuthToast notice={signedIn === "1" ? "sign-in-success" : null} />
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthToast } from "@/features/auth/components/auth-toast";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 import { getCurrentCaller, orderListPath } from "@/server/auth/session";
 
@@ -21,9 +22,12 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           <CardDescription>Use the credentials provided by your administrator.</CardDescription>
         </CardHeader>
         <CardContent>
-          <SignInForm hasError={error === "credentials" || error === "invalid"} />
+          <SignInForm />
         </CardContent>
       </Card>
+      <AuthToast
+        notice={error === "credentials" || error === "invalid" ? "sign-in-error" : null}
+      />
     </main>
   );
 }
