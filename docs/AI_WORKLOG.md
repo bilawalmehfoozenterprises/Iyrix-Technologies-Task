@@ -4,7 +4,7 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issues #2 and #3 completed in separate worktrees.
+**Implementation status:** Issues #2 and #3 completed; issues #4 and #9 are in progress in separate worktrees.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:13 for issue #2 (2026-12-06 08:29–08:42 UTC). Issue #3 and earlier repository preparation time were not reliably measured.
 
@@ -23,6 +23,7 @@ These are concise summaries of prompts used during project preparation and imple
 3. Keep the architecture guidance feature-first, with a DAL and clear responsibility boundaries; leave feature boundaries to the requirements and codebase.
 4. Implement issue #2's App Router, strict TypeScript, local PostgreSQL, Drizzle configuration, migration, and environment example in a worktree.
 5. Implement issue #3's framework-independent order and mailbox state rules, including invalid transitions, retry, rollup, and partial readiness.
+6. Implement issue #4's Drizzle persistence schema and migration, and issue #9's server-only mock provider adapters in parallel worktrees.
 
 ## AI review corrections
 
@@ -36,6 +37,8 @@ The PRD asks specifically for examples of Claude Code errors. Claude Code was no
 | 4 | The first Drizzle Kit dependency tree included `esbuild` 0.18.x, which npm audit flagged for a development-server request-origin issue. | The advisory was in a development-only transitive dependency, but it still affected the default dependency audit. | Added an npm override to resolve `esbuild` to patched 0.28.2. A full `npm audit` reports zero vulnerabilities; migration and lint still pass. Reviewed and corrected by Codex. |
 
 No additional AI behavior corrections were recorded during issue #3.
+
+For issues #4 and #9, review corrections: pending observation during implementation; none recorded yet.
 
 ## Hand changes
 
@@ -53,6 +56,7 @@ No additional AI behavior corrections were recorded during issue #3.
 | Issue #2 app, runtime, and database foundation | Included in 0:13 elapsed | Measured interval 08:29–08:42 UTC on 2026-12-06; subphase split unavailable. |
 | Issue #2 review and delivery documentation | Included in 0:13 elapsed | `npm ci`, lint, TypeScript check, production build, local migration, database connection check, full npm audit, and HTTP startup completed. |
 | Issue #3 domain rules and review | Not reliably measured | Focused Node test run passed all 7 tests; diff review completed. |
+| Issues #4 and #9 persistence schema and provider adapters | In progress | Started 2026-12-06 08:58 UTC; tracked from this point forward. Separate worktrees are being prepared. |
 | **Total reliably tracked** | **0:13 elapsed** | Issue #2 only. Issue #3 and pre-implementation time are excluded because they were not measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
