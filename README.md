@@ -44,6 +44,15 @@ Run the focused state machine and provider unit tests with:
 npm test
 ```
 
+To run the order creation integration test against a separate local PostgreSQL database, create it once and point `TEST_DATABASE_URL` at it:
+
+```sh
+docker compose exec db createdb -U mailbox mailbox_order_manager_test
+TEST_DATABASE_URL=postgresql://mailbox:mailbox_local_only@localhost:5432/mailbox_order_manager_test npm run test:integration
+```
+
+The integration command refuses remote hosts and database names that do not end in `_test`. It applies the committed Drizzle migrations to that database before exercising order creation through the DAL.
+
 ## Current scope
 
-This checkout includes the app and local database foundation, seeded sign-in with role checks, the customer order list, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. The admin order list, order detail, order creation workflow, provisioning worker, and demo video remain future work. No demo video is available yet.
+This checkout includes the app and local database foundation, seeded sign-in with role checks, the customer order list, responsive new-order sheet, validated idempotent order creation, admin order list, role-aware order detail, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. The provisioning worker and demo video remain future work.

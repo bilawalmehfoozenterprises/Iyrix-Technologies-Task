@@ -4,11 +4,11 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issues #2, #3, #4, #5, and #9 are implemented; #4 and #9 were built in separate worktrees and integrated on the current branch.
+**Implementation status:** Issues #2, #3, #4, #5, #7, #9, #11, #14, and #15 are implemented in issue-scoped branches; #8 is implemented in a dependent PR based on #7. Issues #7, #11, #14, #15, and #8 each have a separate open PR.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
 
-**Current phase:** Issue #5 DAL implementation completed at 09:35:26 UTC on 2026-12-06 (0:03:36 elapsed).
+**Current phase:** Issues #7, #8, #11, #14, and #15 implementation completed at 10:23 UTC on 2026-12-06. Exact elapsed time was not measured.
 
 ## Planning approach
 
@@ -95,6 +95,41 @@ Issue #5 review corrections observed during this phase:
 | **Total reliably tracked** | **0:35:38 elapsed** | Includes previously tracked issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, schema modularization, and issue #5 review/delivery. Issue #3 and earlier repository preparation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
+
+## Issues #7, #8, #11, #14, and #15 implementation phase
+
+- Status: Implementation complete. Five isolated worktrees were used for five issue-scoped pull requests. Issue #8 was added by the user after initial setup and is based on the #7 branch because it consumes the create-order action.
+- Planning approach: Use the existing auth and order DAL as the foundation. Keep writes in order schema/service/action layers, keep list/detail reads in feature queries and Server Components, and isolate client interaction to the new-order sheet and filter controls. Inspect existing routes, DAL DTOs, UI components, and installed Next.js conventions before editing.
+- Key prompts (summaries): (1) implement issues #7, #11, #14, and #15 concurrently in separate worktrees with one PR per issue; (2) add issue #8 as an additional scoped implementation; (3) follow PRD acceptance criteria and repository security, database, validation, and architecture rules.
+- AI review corrections: See the issue #7 phase review below; corrections #13–#16 were recorded.
+- Hand changes: See the issue #7 and screen phase reviews below.
+- Time tracking: Started at the beginning of this implementation phase; exact start time is pending capture. Update at each meaningful phase and when all five PRs are ready.
+
+### Issue #7 order creation phase review
+
+- Status: Implementation and focused review complete at 10:13 UTC on 2026-12-06. The isolated PostgreSQL migration and DAL integration test passed after fixing a clean-install migration ordering defect.
+- AI review corrections observed:
+
+  | # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+  | --- | --- | --- | --- |
+  | 13 | The clean-database migration tried to add the audit-to-mailbox composite foreign key before PostgreSQL had created the referenced composite unique index. | The isolated `_test` database failed during the real migration path before the integration test could run. | Moved the foreign key statement after the unique index in `drizzle/0001_order_persistence.sql`; the clean migration then applied. Reviewed by Codex. |
+  | 14 | The first provider normalization draft inferred the conditional result as a general `string`. | Strict typecheck rejected the value at the DAL boundary, which requires the provider enum union. | Declared the normalized value as `"GOOGLE" | "MICROSOFT"`; strict typecheck passed. Reviewed by Codex. |
+  | 15 | The initial integration fixture used a UUID as the order reference, exceeding the schema's 32-character column limit. | The real PostgreSQL insert failed with `varchar(32)` during the focused integration test. | Shortened the generated test reference; rerunning the migration-backed integration test passed. Reviewed by Codex. |
+  | 16 | The initial `gh pr create` command placed Markdown backticks inside a double-quoted shell argument. | Shell command substitution ran the check commands and inserted their output into the PR description. | Replaced the body through a single-quoted heredoc and `--body-file`, then reviewed the corrected PR body. No credentials or secrets were exposed. Reviewed by Codex. |
+- Hand changes: Added a Zod create-order schema, focused validation tests, customer-authorized service, safe Server Action result, local-only migration-backed integration runner, and DAL integration test for transactional creation, same-payload replay, changed-payload conflict, mailbox rows, and initial audit event. Updated the README test instructions and architecture pattern/boundary notes. Corrected the existing migration's composite foreign-key ordering after a clean database exposed the issue.
+- Checks: `npm run typecheck -- --incremental false`, `npm run lint`, `npm test` (13 passed), `npm run build`, `git diff --check`, and `TEST_DATABASE_URL=postgresql://…/mailbox_order_manager_fresh_test npm run test:integration` passed. The first failed clean migration exposed issue #4's SQL statement ordering; after its correction the migration-backed test passed.
+- Time tracking: Exact phase start was not captured. Completion time was 10:13 UTC; elapsed time is therefore not reliably measured and is not added to the tracked total.
+- Delivery: Pushed `codex/issue-7-order-creation` and opened [PR #27](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/27), which GitHub reports mergeable. The PR body was corrected after review to list checks without command output.
+- Follow-up review correction: The first admin-list query draft passed `status: undefined` and `provider: undefined` into an exact-optional input. Typecheck rejected that shape; the query now omits unset filters. This was corrected in the separate #11 worktree and recorded here for the shared review log.
+
+### Issues #8, #11, #14, and #15 screen phase review
+
+- Status: Implemented by 10:23 UTC on 2026-12-06. All four PRs are open and GitHub reports each as mergeable; no hosted status checks are listed.
+- Planning approach: Kept each screen on its own issue branch. Customer and admin list pages load through server-only queries; order detail scopes through the current session. The new-order sheet uses the #7 action and owns only the client form workflow. Architecture notes were updated alongside the relevant screen branches.
+- AI review corrections: In addition to the #11 exact-optional correction above, no further material output corrections were identified during final review.
+- Hand changes: Added customer desktop/mobile order list and preserved return navigation; added filtered/paginated admin list and responsive filter disclosure; added role-aware shared order detail with customer ownership scope, mailbox progress, and safe audit timeline; added the customer-gated responsive order-entry sheet with focused form hook and retry-key reuse on uncertain responses. Updated architecture and README notes in the corresponding branches.
+- Checks: Issue #11: typecheck, lint, existing 9-test suite, production build, and `git diff --check` passed. Issue #14: typecheck, lint, and `git diff --check` passed. Issue #15: typecheck, lint, production build, and `git diff --check` passed. Issue #8: typecheck, lint, production build, 13-test suite after syncing with the latest #7 base, and `git diff --check` passed. PRs: [#24](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/24), [#25](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/25), [#26](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/26), and [#28](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/28). PR #28 targets `codex/issue-7-order-creation`; retarget it to `main` after PR #27 merges.
+- Time tracking: Exact start time was not captured. Completion was 10:23 UTC; elapsed time is not reliably measured and is not added to the tracked total. The previous reliably tracked total remains 0:35:38 and excludes this multi-issue phase.
 
 ## Issue #6 authentication phase
 
