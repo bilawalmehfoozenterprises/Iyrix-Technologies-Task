@@ -73,7 +73,6 @@ CREATE TABLE "app"."users" (
 --> statement-breakpoint
 ALTER TABLE "app"."audit_events" ADD CONSTRAINT "audit_events_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "app"."orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."audit_events" ADD CONSTRAINT "audit_events_actor_user_id_users_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "app"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "app"."audit_events" ADD CONSTRAINT "audit_events_mailbox_order_fk" FOREIGN KEY ("mailbox_item_id","order_id") REFERENCES "app"."mailbox_items"("id","order_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."idempotency_records" ADD CONSTRAINT "idempotency_records_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "app"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."idempotency_records" ADD CONSTRAINT "idempotency_records_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "app"."orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."mailbox_items" ADD CONSTRAINT "mailbox_items_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "app"."orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -85,6 +84,7 @@ CREATE UNIQUE INDEX "idempotency_records_order_unique" ON "app"."idempotency_rec
 CREATE INDEX "idempotency_records_created_idx" ON "app"."idempotency_records" USING btree ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "mailbox_items_order_ordinal_unique" ON "app"."mailbox_items" USING btree ("order_id","ordinal");--> statement-breakpoint
 CREATE UNIQUE INDEX "mailbox_items_id_order_unique" ON "app"."mailbox_items" USING btree ("id","order_id");--> statement-breakpoint
+ALTER TABLE "app"."audit_events" ADD CONSTRAINT "audit_events_mailbox_order_fk" FOREIGN KEY ("mailbox_item_id","order_id") REFERENCES "app"."mailbox_items"("id","order_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "mailbox_items_order_status_idx" ON "app"."mailbox_items" USING btree ("order_id","status");--> statement-breakpoint
 CREATE INDEX "mailbox_items_eligible_work_idx" ON "app"."mailbox_items" USING btree ("work_state","available_at","created_at") WHERE "app"."mailbox_items"."work_state" in ('QUEUED', 'RETRYABLE');--> statement-breakpoint
 CREATE INDEX "mailbox_items_expired_claim_idx" ON "app"."mailbox_items" USING btree ("lease_expires_at") WHERE "app"."mailbox_items"."work_state" = 'CLAIMED';--> statement-breakpoint
