@@ -42,11 +42,19 @@ Authentication code lives in `src/features/auth/`, `src/server/auth/`, and `src/
 
 The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. These list routes currently show their role-specific empty state while the order DAL read functions are implemented separately.
 
+### Role-aware order detail query and page
+
+The shared `/orders/[orderId]` route is a Server Component that composes `src/features/orders/queries/get-order-detail.ts` with `src/features/orders/components/order-detail.tsx`. The query resolves the caller from the database-backed session, then selects either a customer scope containing that session's user ID or the admin scope after checking the stored role. The DAL applies customer ownership in SQL, so changing the order ID in the URL cannot reveal another customer's record. Missing orders and customer orders outside the caller's scope both lead to the same `notFound()` response.
+
+The page receives a safe detail DTO with mailbox statuses, aggregate ready counts, and audit status transitions and timestamps. It does not receive worker error strings or actor user IDs. The timeline displays only the old and new status and when the change was recorded. A return link is limited to the matching caller role's local order list path, while preserving that list's query string.
+
 ## Current boundaries
 
-- `src/app/`: Next.js routes, metadata, sign-in, and role-protected order list entry points.
+- `src/app/`: Next.js routes, metadata, sign-in, role-protected order list entry points, and the shared `/orders/[orderId]` detail route.
 - `src/features/auth/`: validated sign-in and sign-out form action plus server-rendered form.
 - `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
+- `src/features/orders/queries/`: server-only order detail query that derives its DAL scope from the authenticated session.
+- `src/features/orders/components/`: server-rendered order detail summary, mailbox progress, and safe status timeline.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
 - `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
 - `src/dal/`: ORM schemas and server-only order/mailbox persistence operations.
