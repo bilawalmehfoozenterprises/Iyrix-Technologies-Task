@@ -6,7 +6,7 @@
 
 **Implementation status:** Issues #2, #3, #4, and #9 are implemented; #4 and #9 were built in separate worktrees and integrated on the current branch.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
-**Measured elapsed time:** 0:13 for issue #2 (2026-12-06 08:29–08:42 UTC). Issue #3 and earlier repository preparation time were not reliably measured.
+**Measured elapsed time:** 0:28 across tracked phases for issues #2, #4, and #9, integration, and PR delivery. Issue #3 and earlier repository preparation time were not reliably measured.
 
 ## Planning approach
 
@@ -74,7 +74,8 @@ Issue #4 review corrections observed during this phase:
 | Issue #3 domain rules and review | Not reliably measured | Focused Node test run passed all 7 tests; diff review completed. |
 | Issue #4 and #9 parallel implementation | 0:07 elapsed | Started 08:58:59 UTC; both worktrees completed by 09:05:36 UTC. Issue #4 took 0:07 and issue #9 took 0:03 inside that parallel interval. |
 | Issue #9 provider adapters and tests | 0:03 elapsed | Measured from 09:00 to 09:03 UTC on 2026-12-06; worktree implementation and focused review completed. |
-| Integration, documentation, and final checks | 0:06 elapsed through 09:11:25 UTC | Integrated both commits, updated README and architecture notes, excluded ignored local-only files from project checks, and passed typecheck, lint, tests, migration metadata check, and production build. PR delivery remains pending. |
-| **Total reliably tracked** | **0:26 elapsed before PR delivery** | Includes issue #2, the parallel #4/#9 interval, and integration/final checks. Issue #3 and pre-implementation time were not reliably measured. |
+| Integration, documentation, and final checks | 0:06 elapsed through 09:11:25 UTC | Integrated both commits, updated README and architecture notes, excluded ignored local-only files from project checks, and passed typecheck, lint, tests, migration metadata check, and production build. |
+| PR preparation and delivery | 0:02 elapsed through 09:13:52 UTC | Pushed codex/issues-4-9-persistence-providers and opened [PR #21](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/21), which GitHub reports as mergeable. |
+| **Total reliably tracked** | **0:28 elapsed** | Includes issue #2, the parallel #4/#9 interval, integration/final checks, and PR delivery. Issue #3 and pre-implementation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
