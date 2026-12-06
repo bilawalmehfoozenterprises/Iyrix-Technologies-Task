@@ -20,6 +20,10 @@ The create-order contract is validated at the Server Action boundary in `src/fea
 
 The `/customer/orders/new` Server Component verifies the customer role before rendering `src/features/orders/components/new-order-sheet.tsx`. That small Client Component provides the desktop side sheet and mobile bottom sheet; its form state, field errors, submission status, and retry key live in `src/features/orders/hooks/use-create-order-form.ts`. The hook calls the validated Server Action and retains the same key when a lost response could hide a committed order, while changed input receives a fresh key. Keeping the async form workflow in a feature hook leaves the sheet focused on accessible presentation; making the whole route a Client Component was rejected because it would move server-only auth and data boundaries into browser code.
 
+### Admin order-list query and pagination
+
+The admin list is composed by the Server Component in `src/app/admin/orders/page.tsx` and the server-only query in `src/features/orders/queries/admin-order-list.ts`. The query checks the caller's admin role, validates status, provider, and page values from the URL, then passes accepted filters to `listAdminOrders` in the DAL. That read combines status and provider in SQL, orders newest first, returns 20 rows at a time, and includes customer email and each order's active mailbox count. The page renders filters as a GET form without a page field, so applying either filter starts again at page 1; pagination links preserve the selected filters. Desktop shows the controls above the table, while mobile opens them from a Filters disclosure. Keeping query validation and data loading on the server leaves the page and filter form free of client-side persistence logic.
+
 ### Versioned SQL migrations
 
 Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations live in `drizzle/`. The bootstrap migration creates the `app` schema without introducing feature tables. Each later schema change can be reviewed and reproduced from migration history. Applying schema changes only with `drizzle-kit push` was rejected because it does not provide a committed migration history for clean setup and review.
@@ -48,7 +52,7 @@ The server-only provider contract lives in `src/features/orders/providers/provid
 
 Authentication code lives in `src/features/auth/`, `src/server/auth/`, and `src/dal/auth.ts`. Passwords are stored as salted scrypt digests, and sign-in creates a random opaque cookie token whose hash is saved with an expiry in PostgreSQL. Each protected Server Component or action resolves the current user and role from that database session; client form fields never supply caller identity. `requireRole` applies the admin/customer boundary on protected pages, while issue-owned order services should pass the returned caller ID into scoped DAL functions. A signed user object stored entirely in a cookie was rejected because the database-backed session can be revoked on sign-out and role changes are read on the next request.
 
-The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. These list routes currently show their role-specific empty state while the order DAL read functions are implemented separately.
+The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. The admin list and shared order detail page load through role-checked feature queries; the customer list remains a separate screen work item.
 
 ### Role-aware order detail query and page
 
@@ -58,10 +62,10 @@ The page receives a safe detail DTO with mailbox statuses, aggregate ready count
 
 ## Current boundaries
 
-- `src/app/`: Next.js routes, metadata, sign-in, role-protected order list entry points, and the shared `/orders/[orderId]` detail route.
+- `src/app/`: Next.js routes, metadata, sign-in, role-protected order list entry points, the shared `/orders/[orderId]` detail route, and the `/customer/orders/new` entry point.
 - `src/features/auth/`: validated sign-in and sign-out form action plus server-rendered form.
 - `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
-- `src/features/orders/queries/`: server-only order detail query that derives its DAL scope from the authenticated session.
+- `src/features/orders/queries/`: server-only admin list and order detail queries, including role checks and URL filter validation.
 - `src/features/orders/components/`: server-rendered order detail summary, mailbox progress, and safe status timeline.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
 - `src/features/orders/schemas/`, `actions/`, and `services/`: create-order input validation, client-safe Server Action response, customer authorization, payload fingerprint, and creation workflow.
@@ -71,4 +75,4 @@ The page receives a safe detail DTO with mailbox statuses, aggregate ready count
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, the responsive customer order-entry sheet, order/mailbox DAL operations, and seeded authentication are implemented. Live order-list data and the provisioning worker remain future work.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, the responsive customer order-entry sheet, role-aware order detail, the filtered admin list, order/mailbox DAL operations, and seeded authentication are implemented. Customer order listing and the provisioning worker remain future work.
