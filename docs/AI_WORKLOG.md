@@ -2,67 +2,57 @@
 
 ## Status
 
-This log starts during repository preparation, before application implementation. The PRD remains the scope and acceptance source. The work is prioritized as order creation and state transitions, provisioning providers and worker, admin retry and audit views, customer views, then remaining tests and delivery documentation. Work should stop at the PRD's four-hour cap, with unfinished items listed.
+`PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issue #3 implementation complete in `codex-issue-3-state-machine`; the broader PRD remains in progress.
-**Implementation time tracked:** Not reliably measured for this issue slice; no duration is claimed.
-**Time spent before this log was created:** Not measured; no reliable duration is available.
+**Implementation status:** Issues #2 and #3 completed in separate worktrees.
+**Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
+**Measured elapsed time:** 0:13 for issue #2 (2026-12-06 08:29–08:42 UTC). Issue #3 and earlier repository preparation time were not reliably measured.
 
 ## Planning approach
 
-- Treat `PRD.md` as the acceptance checklist and keep project guidance focused on implementation constraints rather than preselecting product feature boundaries.
-- Work in small, coherent changes and review generated code against authorization, idempotency, valid state transitions, audit history, and safe worker claiming.
-- Implement and record each priority slice within the four-hour limit. Track phase time as work happens instead of estimating it afterward.
-- The repository setup and planning in this session used Codex. The PRD specifies Claude Code CLI for implementation; Claude Code has not been used in this preparation phase. Do not present this preparation as Claude Code evidence or claim the PRD's tool requirement was met.
+- Treat `PRD.md` as the acceptance checklist and let requirements and existing code determine feature boundaries.
+- Work in small, coherent changes and review generated code against the repository rules and the relevant issue criteria.
+- Track elapsed time when possible rather than estimating it afterward. Stop at the PRD's four-hour cap and list unfinished work.
 
 ## Key prompts so far
 
-These are concise summaries of prompts used during project preparation, not implementation prompts:
+These are concise summaries of prompts used during project preparation and implementation, not exact quotations:
 
 1. Create the root product requirements document for the Mailbox Order Manager from the supplied task brief.
-2. Set up the project rules and skills for both Claude and Codex, using the ACT workflow and Next.js wrappers.
-3. Keep the architecture guidance strict and feature-first, with a DAL and clear feature folders for actions, queries, components, and hooks; leave actual feature boundaries to the requirements and implementation.
-4. Add the layman-friendly code explanation guidance for implementation and reference it from `AGENTS.md`.
-5. Add the post-merge cleanup guidance and ensure private/local workflow and skill files are ignored.
-
-Add 3–5 prompts that materially steer implementation here as implementation begins. Keep them concise and do not reconstruct prompt text from memory as an exact quotation.
-
-Implementation prompts (summaries):
-
-1. Implement GitHub issue #3 in its own worktree while issue #2 proceeds separately.
-2. Keep the order and mailbox transition rules framework-independent and derive work from the issue acceptance criteria and PRD.
-3. Cover valid and invalid transitions, rollup, and partial readiness in focused unit tests.
-
-The feature file map is intentionally small: `src/features/orders/domain/order-state.ts` owns the pure rules and summary; a colocated `order-state.test.ts` covers them without requiring Next.js or database setup. The focused Node test run passed all 7 tests with `node --test src/features/orders/domain/order-state.test.ts`.
+2. Set up project rules and skills for both Claude and Codex, using the ACT workflow and Next.js wrappers.
+3. Keep the architecture guidance feature-first, with a DAL and clear responsibility boundaries; leave feature boundaries to the requirements and codebase.
+4. Implement issue #2's App Router, strict TypeScript, local PostgreSQL, Drizzle configuration, migration, and environment example in a worktree.
+5. Implement issue #3's framework-independent order and mailbox state rules, including invalid transitions, retry, rollup, and partial readiness.
 
 ## AI review corrections
 
-The PRD asks for at least two examples of Claude Code being wrong and how each issue was corrected. Claude Code has not been used so far, so there are no honest Claude Code examples to record yet. Add each example below only when it occurs; include the proposed output, the specific problem found during review, and the correction.
+The PRD asks specifically for examples of Claude Code errors. Claude Code was not used; the entries below are Codex corrections and do not satisfy that Claude-specific evidence requirement.
 
 | # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
 | --- | --- | --- | --- |
-| 1 | Pending: record during implementation | Pending | Pending |
-| 2 | Pending: record during implementation | Pending | Pending |
+| 1 | Tried to initialize create-next-app in the existing repository root. | The CLI refused because it would conflict with the repository's instruction files. | Generated the starter in `/private/tmp` and selectively merged app files, preserving project guidance. Reviewed and corrected by Codex. |
+| 2 | The generated starter config enabled Cache Components and partial prefetching and included Tailwind tooling, although issue #2 asks only for the app/runtime foundation. | These saved CLI defaults added unrelated configuration and dependencies. | Replaced the generated Next config with a minimal config and removed Tailwind setup. Reviewed and corrected by Codex. |
+| 3 | The initial database check command ran the server-only module under Node's default package condition. | The `server-only` marker correctly threw outside the React server condition, so the connectivity check could not execute. | Changed `db:check` to run Node with `--conditions=react-server`; the check then succeeded against local PostgreSQL. Reviewed and corrected by Codex. |
+| 4 | The first Drizzle Kit dependency tree included `esbuild` 0.18.x, which npm audit flagged for a development-server request-origin issue. | The advisory was in a development-only transitive dependency, but it still affected the default dependency audit. | Added an npm override to resolve `esbuild` to patched 0.28.2. A full `npm audit` reports zero vulnerabilities; migration and lint still pass. Reviewed and corrected by Codex. |
 
-Codex is the implementation agent in this session; the PRD's Claude Code-only evidence requirement cannot be represented as satisfied. Record any review corrections that occur, without relabeling them as Claude Code examples.
+No additional AI behavior corrections were recorded during issue #3.
 
 ## Hand changes
 
-- During project setup, manually refined the architecture guidance after an initial draft prescribed concrete product feature boundaries before they had been discussed. The guidance now describes reusable boundaries and requires feature boundaries to follow the PRD and codebase.
+- Refined the initial architecture guidance so it describes reusable boundaries instead of prescribing product features before they were discussed.
 - Added `skills-lock.json` to `.gitignore` at the user's request.
-
-Record substantive implementation edits made by hand here, including what changed and why.
-
-- Reviewed the generated issue #3 implementation against each acceptance criterion. The parent order remains `FAILED` when any mailbox fails, while the summary still reports active mailbox count and partial readiness.
-- No separate manual source edits or AI behavior corrections were needed during this slice.
+- For issue #2, selected the requested Next.js App Router and Drizzle/PostgreSQL stack, kept feature tables out of the bootstrap migration, added local Docker Compose configuration, and documented clean setup.
+- For issue #3, reviewed the state rollup so any failed mailbox keeps the order `FAILED` while ready mailboxes and partial readiness remain visible.
+- Combined the issue #2 and #3 architecture and worklog entries after their PRs overlapped on these documentation files.
 
 ## Time by phase
 
 | Phase | Time | Status / notes |
 | --- | --- | --- |
-| PRD and repository guidance preparation | Not measured | Completed before this log was created; duration cannot be reconstructed reliably. |
-| Application implementation | Not reliably measured | Issue #3 domain rules and tests completed. |
-| Review, tests, and delivery documentation | Not reliably measured | Focused 7-test run and diff review completed; full PRD delivery is in progress. |
-| **Total tracked** | **Not reliably measured** | Pre-log preparation time is unknown and excluded. |
+| PRD and repository guidance preparation | Not measured | Completed before implementation; duration cannot be reconstructed reliably. |
+| Issue #2 app, runtime, and database foundation | Included in 0:13 elapsed | Measured interval 08:29–08:42 UTC on 2026-12-06; subphase split unavailable. |
+| Issue #2 review and delivery documentation | Included in 0:13 elapsed | `npm ci`, lint, TypeScript check, production build, local migration, database connection check, full npm audit, and HTTP startup completed. |
+| Issue #3 domain rules and review | Not reliably measured | Focused Node test run passed all 7 tests; diff review completed. |
+| **Total reliably tracked** | **0:13 elapsed** | Issue #2 only. Issue #3 and pre-implementation time are excluded because they were not measured. |
 
-Update this table as work proceeds. Keep measured working time separate from elapsed wall-clock time, and list unfinished work when the four-hour cap is reached.
+The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
