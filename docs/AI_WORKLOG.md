@@ -96,6 +96,29 @@ Issue #5 review corrections observed during this phase:
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
 
+## Issues #7, #8, #11, #14, and #15 implementation phase
+
+- Status: Started. Five isolated worktrees were created from `main` for five issue-scoped pull requests. Issue #8 was added by the user after initial setup.
+- Planning approach: Use the existing auth and order DAL as the foundation. Keep writes in order schema/service/action layers, keep list/detail reads in feature queries and Server Components, and isolate client interaction to the new-order sheet and filter controls. Inspect existing routes, DAL DTOs, UI components, and installed Next.js conventions before editing.
+- Key prompts (summaries): implement issues #7, #11, #14, and #15 concurrently in separate worktrees with one PR per issue; add issue #8 as an additional scoped implementation; follow PRD acceptance criteria and repository security, database, validation, and architecture rules.
+- AI review corrections: Pending; record only corrections observed during this phase.
+- Hand changes: See the issue #7 phase review below; issue #8 remains pending.
+- Time tracking: Started at the beginning of this implementation phase; exact start time is pending capture. Update at each meaningful phase and when all five PRs are ready.
+
+### Issue #7 order creation phase review
+
+- Status: Implementation and focused review complete at 10:13 UTC on 2026-12-06. The isolated PostgreSQL migration and DAL integration test passed after fixing a clean-install migration ordering defect.
+- AI review corrections observed:
+
+  | # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+  | --- | --- | --- | --- |
+  | 13 | The clean-database migration tried to add the audit-to-mailbox composite foreign key before PostgreSQL had created the referenced composite unique index. | The isolated `_test` database failed during the real migration path before the integration test could run. | Moved the foreign key statement after the unique index in `drizzle/0001_order_persistence.sql`; the clean migration then applied. Reviewed by Codex. |
+  | 14 | The first provider normalization draft inferred the conditional result as a general `string`. | Strict typecheck rejected the value at the DAL boundary, which requires the provider enum union. | Declared the normalized value as `"GOOGLE" | "MICROSOFT"`; strict typecheck passed. Reviewed by Codex. |
+  | 15 | The initial integration fixture used a UUID as the order reference, exceeding the schema's 32-character column limit. | The real PostgreSQL insert failed with `varchar(32)` during the focused integration test. | Shortened the generated test reference; rerunning the migration-backed integration test passed. Reviewed by Codex. |
+- Hand changes: Added a Zod create-order schema, customer-authorized service, safe Server Action result, local-only migration-backed integration runner, and DAL integration test for transactional creation, same-payload replay, changed-payload conflict, mailbox rows, and initial audit event. Updated the README test instructions and architecture pattern/boundary notes. Corrected the existing migration's composite foreign-key ordering after a clean database exposed the issue.
+- Checks: `npm run typecheck -- --incremental false`, `npm run lint`, `npm test` (9 passed), `npm run build`, `git diff --check`, and `TEST_DATABASE_URL=postgresql://…/mailbox_order_manager_test npm run test:integration` passed. The first failed clean migration exposed issue #4's SQL statement ordering; after its correction the migration-backed test passed.
+- Time tracking: Exact phase start was not captured. Completion time was 10:13 UTC; elapsed time is therefore not reliably measured and is not added to the tracked total.
+
 ## Issue #6 authentication phase
 
 - Planning approach: Inspect the existing Next.js routes and `app.users` schema, then add server-only credential verification, database-backed sessions, login/logout adapters, and role-aware access checks without depending on issue #5's order DAL. Keep user-facing order-list pages behind the auth boundary and expose a caller context that issue #5 services can use to scope reads and writes.
