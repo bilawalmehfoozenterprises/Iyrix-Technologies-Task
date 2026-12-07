@@ -1,6 +1,7 @@
 # Mailbox Order Manager
 
-**Demo video:** Not recorded yet. The requested 2–3 minute walkthrough still needs a recording and link.
+- **Project demo:** [Watch the project demo](https://drive.google.com/file/d/1ZxsAg4ffmI5WBvEiNyJV49u_qfCqYQL5/view?usp=sharing)
+- **Interview day:** [How I work with AI](https://www.loom.com/share/f14a13d09f1a4c04affe027b9ac9972f)
 
 Internal mailbox-order tracking demo built with Next.js App Router, strict TypeScript, PostgreSQL, and Drizzle ORM. Google and Microsoft provisioning are simulated; this app does not create real accounts or deliver credentials.
 
@@ -73,4 +74,3 @@ docker compose exec db createdb -U mailbox mailbox_order_manager_test
 - Provider calls are mocks; no real Google or Microsoft accounts are created and no mailbox credentials are delivered.
 - The worker is a one-shot command. Run it after submitting orders and again after an admin retry; there is no scheduler or hosted deployment.
 - Seeded demo passwords are public local-only credentials. Replace them before any non-demo use.
-- The demo video has not been recorded or linked yet.
