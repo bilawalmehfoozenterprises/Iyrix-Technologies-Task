@@ -1,13 +1,26 @@
 "use client";
 
-import { Dialog } from "@base-ui/react/dialog";
-import { ArrowLeft, LoaderCircle, X } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useCreateOrderForm } from "@/features/orders/hooks/use-create-order-form";
 
 export function NewOrderSheet() {
@@ -22,42 +35,22 @@ export function NewOrderSheet() {
   } = useCreateOrderForm();
 
   return (
-    <Dialog.Root
+    <Sheet
       open
       onOpenChange={(open) => {
         if (!open) router.push("/customer/orders");
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-foreground/35 backdrop-blur-[2px] transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-background shadow-2xl outline-none transition-transform data-ending-style:translate-y-full data-starting-style:translate-y-full md:inset-y-0 md:left-auto md:right-0 md:h-full md:max-h-none md:w-[min(100%,38rem)] md:rounded-none md:border-l md:transition-[transform,opacity] md:data-ending-style:translate-x-full md:data-starting-style:translate-x-full">
-          <header className="flex items-start justify-between gap-4 border-b px-5 py-5 sm:px-7">
-            <div className="flex items-start gap-3">
-              <Link
-                href="/customer/orders"
-                aria-label="Back to orders"
-                className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <ArrowLeft aria-hidden="true" className="size-4" />
-              </Link>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Mailbox order</p>
-                <Dialog.Title className="mt-1 text-xl font-semibold tracking-tight">
-                  Create a new order
-                </Dialog.Title>
-                <Dialog.Description className="mt-1 text-sm text-muted-foreground">
-                  Tell us where and how many mailboxes to prepare.
-                </Dialog.Description>
-              </div>
-            </div>
-            <Dialog.Close
-              aria-label="Close new order"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <X aria-hidden="true" className="size-4" />
-            </Dialog.Close>
-          </header>
-
+      <SheetContent className="w-full gap-0 overflow-hidden bg-background p-0 sm:max-w-xl">
+        <SheetHeader className="border-b px-5 py-5 pr-14 sm:px-7">
+          <p className="text-sm font-medium text-muted-foreground">Mailbox order</p>
+          <SheetTitle className="text-xl font-semibold tracking-tight">
+            Create a new order
+          </SheetTitle>
+          <SheetDescription>
+            Tell us where and how many mailboxes to prepare.
+          </SheetDescription>
+        </SheetHeader>
           <div className="overflow-y-auto px-5 py-6 sm:px-7">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
@@ -87,21 +80,26 @@ export function NewOrderSheet() {
 
               <div className="space-y-2">
                 <Label htmlFor="provider">Provider</Label>
-                <select
-                  id="provider"
+                <Select
                   name="provider"
                   value={values.provider}
-                  onChange={(event) => updateValue("provider", event.target.value as typeof values.provider)}
-                  aria-invalid={Boolean(fieldErrors.provider)}
-                  aria-describedby={fieldErrors.provider ? "provider-error" : undefined}
+                  onValueChange={(value) => updateValue("provider", value as typeof values.provider)}
                   disabled={isPending}
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50"
                   required
                 >
-                  <option value="" disabled>Select a provider</option>
-                  <option value="google">Google</option>
-                  <option value="microsoft">Microsoft</option>
-                </select>
+                  <SelectTrigger
+                    id="provider"
+                    aria-invalid={Boolean(fieldErrors.provider)}
+                    aria-describedby={fieldErrors.provider ? "provider-error" : undefined}
+                    className="h-10 w-full"
+                  >
+                    <SelectValue placeholder="Select a provider" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="google">Google</SelectItem>
+                    <SelectItem value="microsoft">Microsoft</SelectItem>
+                  </SelectContent>
+                </Select>
                 {fieldErrors.provider && (
                   <p id="provider-error" role="alert" className="text-sm text-destructive">
                     {fieldErrors.provider}
@@ -142,11 +140,13 @@ export function NewOrderSheet() {
               )}
 
               <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
-                <Dialog.Close
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                <Button
+                  variant="outline"
+                  size="lg"
+                  render={<Link href="/customer/orders" />}
                 >
                   Cancel
-                </Dialog.Close>
+                </Button>
                 <Button type="submit" disabled={isPending} className="min-w-36">
                   {isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
                   {isPending ? "Creating order…" : "Create order"}
@@ -154,8 +154,7 @@ export function NewOrderSheet() {
               </div>
             </form>
           </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </SheetContent>
+    </Sheet>
   );
 }
