@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, Building2, Clock3, Mailbox, Users } from "lucide-react";
+import { ArrowLeft, Building2, Clock3, Users } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { OrderLiveProgress } from "@/features/orders/components/order-live-progress";
 import { RetryOrderDialog } from "@/features/orders/components/retry-order-dialog";
 import type { OrderDetailPageData } from "@/features/orders/queries/get-order-detail";
 
@@ -20,20 +21,16 @@ function formatDate(date: Date): string {
   }).format(date);
 }
 
-function readyCount(statusCounts: OrderDetailPageData["order"]["mailboxStatusCounts"]): number {
-  return statusCounts.ACTIVE ?? 0;
-}
-
 export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProps) {
-  const ready = readyCount(order.mailboxStatusCounts);
+  const failedMailboxCount = order.mailboxStatusCounts.FAILED ?? 0;
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:py-10">
       <Link
         href={returnTo}
-        className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
-        <ArrowLeft aria-hidden="true" />
+        <ArrowLeft aria-hidden="true" className="size-4" />
         Back to {caller.role === "ADMIN" ? "all orders" : "your orders"}
       </Link>
 
@@ -48,60 +45,58 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
           <p className="w-fit rounded-full bg-secondary px-3 py-1 text-sm font-medium capitalize text-secondary-foreground">
             {formatStatus(order.status)}
           </p>
-          {caller.role === "ADMIN" && order.status === "FAILED" && (order.mailboxStatusCounts.FAILED ?? 0) > 0 ? (
-            <RetryOrderDialog orderId={order.id} failedMailboxCount={order.mailboxStatusCounts.FAILED ?? 0} />
+          {caller.role === "ADMIN" && order.status === "FAILED" && failedMailboxCount > 0 ? (
+            <RetryOrderDialog orderId={order.id} failedMailboxCount={failedMailboxCount} />
           ) : null}
         </div>
       </header>
 
-      <section aria-label="Order summary" className={`grid gap-4 sm:grid-cols-3 ${caller.role === "ADMIN" ? "lg:grid-cols-4" : ""}`}>
+      <section
+        aria-label="Order summary"
+        className={`grid gap-4 sm:grid-cols-2 ${caller.role === "ADMIN" ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
+      >
         {caller.role === "ADMIN" ? (
           <Card>
             <CardHeader>
-              <CardDescription className="flex items-center gap-2"><Users aria-hidden="true" className="size-4" />Customer</CardDescription>
+              <CardDescription className="flex items-center gap-2">
+                <Users aria-hidden="true" className="size-4" />
+                Customer
+              </CardDescription>
               <CardTitle className="break-all text-sm">{order.customerEmail ?? "Unknown customer"}</CardTitle>
             </CardHeader>
           </Card>
         ) : null}
         <Card>
           <CardHeader>
-            <CardDescription className="flex items-center gap-2"><Building2 aria-hidden="true" className="size-4" />Provider</CardDescription>
+            <CardDescription className="flex items-center gap-2">
+              <Building2 aria-hidden="true" className="size-4" />
+              Provider
+            </CardDescription>
             <CardTitle className="capitalize">{formatStatus(order.provider)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription className="flex items-center gap-2"><Mailbox aria-hidden="true" className="size-4" />Mailboxes ready</CardDescription>
-            <CardTitle>{ready} of {order.mailboxCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4" />Created</CardDescription>
+            <CardDescription className="flex items-center gap-2">
+              <Clock3 aria-hidden="true" className="size-4" />
+              Created
+            </CardDescription>
             <CardTitle className="text-sm">{formatDate(order.createdAt)}</CardTitle>
           </CardHeader>
         </Card>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Mailbox progress</CardTitle>
-            <CardDescription>Each mailbox is tracked separately as provisioning runs.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ol className="divide-y">
-              {order.mailboxes.map((mailbox) => (
-                <li key={mailbox.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                  <span className="font-medium">Mailbox {mailbox.ordinal}</span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium capitalize text-muted-foreground">
-                    {formatStatus(mailbox.status)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
+        <OrderLiveProgress
+          key={order.id}
+          orderId={order.id}
+          initialProgress={{
+            status: order.status,
+            mailboxCount: order.mailboxCount,
+            readyCount: order.mailboxStatusCounts.ACTIVE ?? 0,
+            mailboxes: order.mailboxes.map(({ ordinal, status }) => ({ ordinal, status })),
+          }}
+        />
 
         <Card>
           <CardHeader>
