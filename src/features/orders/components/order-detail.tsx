@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { ArrowLeft, Building2, Clock3, Users } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderLiveProgress } from "@/features/orders/components/order-live-progress";
+import { RetryOrderDialog } from "@/features/orders/components/retry-order-dialog";
 import type { OrderDetailPageData } from "@/features/orders/queries/get-order-detail";
 
 type OrderDetailViewProps = OrderDetailPageData & {
@@ -20,13 +22,16 @@ function formatDate(date: Date): string {
 }
 
 export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProps) {
+  const failedMailboxCount = order.mailboxStatusCounts.FAILED ?? 0;
+
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:py-10">
       <Link
         href={returnTo}
-        className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
-        ← Back to {caller.role === "ADMIN" ? "all orders" : "your orders"}
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to {caller.role === "ADMIN" ? "all orders" : "your orders"}
       </Link>
 
       <header className="flex flex-col gap-3 border-b pb-6 sm:flex-row sm:items-end sm:justify-between">
@@ -36,18 +41,46 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
             {order.domain}
           </h1>
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="w-fit rounded-full bg-secondary px-3 py-1 text-sm font-medium capitalize text-secondary-foreground">
+            {formatStatus(order.status)}
+          </p>
+          {caller.role === "ADMIN" && order.status === "FAILED" && failedMailboxCount > 0 ? (
+            <RetryOrderDialog orderId={order.id} failedMailboxCount={failedMailboxCount} />
+          ) : null}
+        </div>
       </header>
 
-      <section aria-label="Order summary" className="grid gap-4 sm:grid-cols-2">
+      <section
+        aria-label="Order summary"
+        className={`grid gap-4 sm:grid-cols-2 ${caller.role === "ADMIN" ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
+      >
+        {caller.role === "ADMIN" ? (
+          <Card>
+            <CardHeader>
+              <CardDescription className="flex items-center gap-2">
+                <Users aria-hidden="true" className="size-4" />
+                Customer
+              </CardDescription>
+              <CardTitle className="break-all text-sm">{order.customerEmail ?? "Unknown customer"}</CardTitle>
+            </CardHeader>
+          </Card>
+        ) : null}
         <Card>
           <CardHeader>
-            <CardDescription>Provider</CardDescription>
+            <CardDescription className="flex items-center gap-2">
+              <Building2 aria-hidden="true" className="size-4" />
+              Provider
+            </CardDescription>
             <CardTitle className="capitalize">{formatStatus(order.provider)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Created</CardDescription>
+            <CardDescription className="flex items-center gap-2">
+              <Clock3 aria-hidden="true" className="size-4" />
+              Created
+            </CardDescription>
             <CardTitle className="text-sm">{formatDate(order.createdAt)}</CardTitle>
           </CardHeader>
         </Card>
@@ -78,10 +111,14 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
                 {order.auditEvents.map((event) => (
                   <li key={event.id} className="border-l-2 border-border pl-4">
                     <p className="text-sm font-medium">
+                      {event.entityType === "MAILBOX" && event.mailboxOrdinal !== null ? `Mailbox ${event.mailboxOrdinal}: ` : "Order: "}
                       {event.fromStatus ? `${formatStatus(event.fromStatus)} → ` : "Created → "}
                       {formatStatus(event.toStatus)}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{formatDate(event.createdAt)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatDate(event.createdAt)}
+                      {caller.role === "ADMIN" && event.actorType === "ADMIN" && event.actorEmail ? ` · ${event.actorEmail}` : ""}
+                    </p>
                   </li>
                 ))}
               </ol>
