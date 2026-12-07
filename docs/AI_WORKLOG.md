@@ -149,7 +149,7 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 
 ## Issue #16 order progress polling phase
 
-- Status: Implemented on `codex/issue-16-polling`; pull request delivery is pending.
+- Status: Implemented on `codex/issue-16-polling`; opened [PR #29](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/29) against `main`.
 - Planning approach: Keep the initial order detail read in the Server Component. Add a caller-scoped server query and minimal DAL projection for subsequent fresh reads, then limit the client boundary to the progress card and its three-second polling workflow.
 - Key prompt summaries: (1) implement issue #16's authorized status endpoint and focused detail polling; (2) preserve the last known progress and show a reconnecting note after temporary failures; (3) use the installed Next.js route-handler documentation and the project's server/client and ownership rules.
 - AI review corrections: No implementation defect was observed during this phase. The managed worktree did not include ignored local skills or installed dependencies; I read the canonical skill files from the primary checkout and temporarily linked the already-installed dependencies for checks.
