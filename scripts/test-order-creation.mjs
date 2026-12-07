@@ -29,6 +29,9 @@ const test = spawnSync(process.execPath, [
   "--import",
   "tsx",
   "--test",
+  "--test-concurrency=1",
   "src/features/orders/services/create-order.integration.test.ts",
+  "src/features/orders/services/retry-failed-mailboxes.integration.test.ts",
+  "src/features/orders/services/mailbox-worker.integration.test.ts",
 ], { env: environment, stdio: "inherit" });
 process.exit(test.status ?? 1);

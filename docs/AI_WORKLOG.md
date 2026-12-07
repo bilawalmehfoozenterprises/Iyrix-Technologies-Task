@@ -23,8 +23,8 @@ These are concise summaries of prompts used during project preparation and imple
 1. Create the Mailbox Order Manager PRD and project-specific ACT guidance from the supplied task requirements.
 2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
 3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
-4. Implement issue #4's persistence schema and issue #9's server-only provider adapters in separate worktrees.
-5. Implement issue #5's server-only order/mailbox DAL with ownership scoping, safe DTOs, and transactional persistence in its own worktree.
+4. Implement issue #4's persistence schema, issue #9's provider adapters, and issue #5's scoped order DAL in separate worktrees.
+5. Implement issues #12–13 admin retry and detail UI with transactional resets, audit attribution, and confirmation.
 
 ## AI review corrections
 
@@ -147,6 +147,16 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - PR review and delivery: 0:01:06 elapsed from phase completion to opening PR #23 at 09:46:57 UTC. GitHub reports it mergeable.
 - This issue's reliably tracked total is 0:14:06.
 
+## Issue #16 order progress polling phase
+
+- Status: Implemented on `codex/issue-16-polling`; opened [PR #29](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/29) against `main`.
+- Planning approach: Keep the initial order detail read in the Server Component. Add a caller-scoped server query and minimal DAL projection for subsequent fresh reads, then limit the client boundary to the progress card and its three-second polling workflow.
+- Key prompt summaries: (1) implement issue #16's authorized status endpoint and focused detail polling; (2) preserve the last known progress and show a reconnecting note after temporary failures; (3) use the installed Next.js route-handler documentation and the project's server/client and ownership rules.
+- AI review corrections: No implementation defect was observed during this phase. The managed worktree did not include ignored local skills or installed dependencies; I read the canonical skill files from the primary checkout and temporarily linked the already-installed dependencies for checks.
+- Hand changes: Added an ownership-scoped, no-store status Route Handler; a narrow server-only progress query; Zod-validated status DTO; a feature hook that stops polling on terminal status and keeps the last response during reconnects; a Lucide reconnect indicator; and focused state-polling tests. The detail page remains server-rendered for its initial load.
+- Checks: The focused progress test passed (1 test); `npm test` passed (13 tests); `npm run typecheck -- --incremental false`, `npm run lint`, `npm run build`, and `git diff --check` passed. `npm ci` completed with zero reported vulnerabilities.
+- Time tracking: Phase start was not captured, so elapsed time is not reliably measured and is not added to the tracked total.
+
 ### Sign-in toast refinement
 
 - AI review correction: The first sign-in draft showed an inline Alert for failures and no success feedback. The user asked for shadcn toasts for sign-in failure and success. Added the shadcn Base Toast component, a shared client notice component, and one-time error/success notices after the server redirects.
@@ -166,3 +176,42 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Checks: `npm run typecheck -- --incremental false`, `npm run lint`, `npm test` (15 passed), and `git diff --check` passed. Full app build not run.
 - Delivery: Commit 1d21a80 opened [PR #31](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/31) against main; GitHub reports it mergeable.
 - Time tracking: Completion was 05:20:29 UTC on 2026-12-07. The phase start was not recorded, so elapsed duration is not reliable and is not added to the tracked total.
+
+
+## Issue #12 admin retry phase
+
+- Planning approach: Follow PRD priority and issue #12 acceptance criteria. Keep authorization in the service and Server Action, persistence in a server-only DAL module, and transitions in the order domain. Reuse the existing mailbox work-state fields so the worker can claim the reset failed items.
+- Key prompt summary: Implement issue #12 in its own worktree: allow admins to retry only terminally failed mailboxes, reset their attempt allowance, preserve active mailboxes, and write retry/status audit events transactionally.
+- AI review correction: The first focused lint run found an unused `and` import in the new integration test. Removed it; no behavior change.
+- Hand changes: Added the retry DAL transaction, server-authenticated service, UUID schema, safe Server Action result envelope, and isolated PostgreSQL integration coverage. Updated the existing integration runner to execute the retry test.
+- Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` against local `mailbox_order_manager_test` (2 tests), and `git diff --check` passed after the final edits. The first lint run found one unused test import, which was removed.
+- Time tracking: Start time was not captured. PR #30 opened at 05:19 UTC on 2026-12-07; elapsed time is not reliably measured because the phase start was not captured.
+- Commits/PR: `d589a91` implements issue #12; PR #30 merged at 05:45 UTC on 2026-12-07. GitHub reported no branch checks. Issue #10 merged as PR #32 and issue #16 merged as PR #29; #17 and #13 are still being delivered, with docs #18 in progress.
+
+
+## Issue #13 admin detail phase
+
+- Planning approach: Preserve the server-rendered initial detail query and add admin-only identity fields in the DAL projection. Keep the retry confirmation in a small Client Component and its async action/toast workflow in a feature hook.
+- Key prompt summary: Implement issue #13 in an issue-specific worktree stacked on #12: show admin customer/order/mailbox details and safe actor-attributed history, then confirm the failed-mailbox count before invoking the admin retry action.
+- AI review corrections: TypeScript caught that the retry integration test selected only an admin ID while assertions read `admin.email`; moved the generated test email into a named local variable. The initial Turbopack build could not resolve Next.js through the external managed-worktree dependency symlink; reran with installed Next.js `--webpack` mode and the build passed.
+- Hand changes: Added admin-scoped customer and actor email DTO fields (customer DTOs retain null identities), mailbox labels in history, the shadcn-style AlertDialog wrapper, focused retry hook, confirmation UI, toast feedback, and Lucide icons. Reconciled the admin detail presentation with issue #16 live progress while keeping the initial page read server-rendered.
+- Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` (2 tests on the local `_test` database), `npm run build -- --webpack`, and `git diff --check` passed.
+- Time tracking: Start time was not captured; elapsed time is not reliably measured.
+- Commits/PR: `b17324b` implements issue #13; PR #33 now targets `main` after issue #12 and #16 were merged; no branch checks are configured. PR #12 is #30; #16 is #29; #17 is #31. Issue #10 and docs issue #18 remain in progress.
+
+## Issue #10 mailbox worker implementation phase
+
+- Status: Merged as [PR #32](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/32) at 05:42 UTC on 2026-12-07; issue #10 closed. No hosted checks were reported.
+- Planning approach: Keep claim and completion writes inside a server-only mailbox-work DAL, keep provider calls in a feature service, and expose a small CLI command. Preserve each mailbox as its own retry unit and serialize order rollups under the order row lock. Tests use deterministic providers; PostgreSQL integration tests exercise concurrent claims and audit writes against an isolated local database.
+- Key prompts (summaries): (1) Implement issue #10 atomic/recoverable claims, independent mailbox attempts, one automatic retry, order rollups, and transactional audits in a dedicated worktree. (2) Keep the DAL API compatible with issue #12's admin retry, resetting only failed mailbox rows and their attempt allowance. (3) Verify worker concurrency and retry behavior against local PostgreSQL with deterministic provider results.
+- AI review corrections observed:
+  | # | AI output or assumption | What was wrong and how it was caught | Correction and reviewer |
+  | --- | --- | --- | --- |
+  | 17 | The initial claim branch treated a mailbox status string and a transition result as the same TypeScript shape. | Strict typecheck rejected reading ok from the status-string recovery branch. | Validate a transition only for new claims; recovery preserves the existing PROVISIONING status. Reviewed by Codex. |
+  | 18 | The first Drizzle lock query named a schema-qualified table in FOR UPDATE OF. | The local PostgreSQL worker run rejected the SQL because PostgreSQL requires an unqualified relation name there. | Use FOR UPDATE SKIP LOCKED on the joined query; the claim transaction remains short, and the concurrent integration test passed. Reviewed by Codex. |
+  | 19 | The first fake repository did not increment the provider attempt count for the retry claim. | Deterministic retry tests returned one call instead of two and caught the fixture mismatch. | Increment the count on every new claim; expired CLAIMED work in the production DAL still reuses its count. Reviewed by Codex. |
+  | 20 | The first worker integration fixture inserted the same unique customer once per test. | The isolated database rejected the second insert on the unique email constraint. | Reuse one per-suite customer and clean it after both tests. Reviewed by Codex. |
+  | 21 | The first integration run launched global worker tests in parallel with order-creation integration coverage. | A worker could claim the other test's queued rows, invalidating both assertions. | Run integration files with --test-concurrency=1; the worker concurrency test still explicitly starts two workers together. Reviewed by Codex. |
+- Hand changes: Added the atomic mailbox claim/lease and completion DAL, provider orchestration service, npm run worker CLI, deterministic unit tests, and isolated PostgreSQL concurrency/retry/audit integration tests. Updated the integration runner to include worker coverage and serialize database-wide worker tests. No README or architecture changes were made in this issue branch; issue #18 owns that documentation.
+- Checks: npm run typecheck -- --incremental false, npm run lint, npm test (17 passed), TEST_DATABASE_URL against local mailbox_order_manager_test with npm run test:integration (3 passed), npm run build, npm run worker (processed 0 attempts), and npm run db:check passed. The production build and CLI needed local dependency installation because the managed worktree had no local node_modules; the locked npm ci completed with zero reported vulnerabilities.
+- Time tracking: Exact start time was not captured. The implementation and PR finished at 05:25:22 UTC UTC on 2026-12-07; elapsed time is not reliably measured and is not added to the tracked total.

@@ -28,6 +28,10 @@ The `/customer/orders/new` Server Component verifies the customer role before re
 
 The admin list is composed by the Server Component in `src/app/admin/orders/page.tsx` and the server-only query in `src/features/orders/queries/admin-order-list.ts`. The query checks the caller's admin role, validates status, provider, and page values from the URL, then passes accepted filters to `listAdminOrders` in the DAL. That read combines status and provider in SQL, orders newest first, returns 20 rows at a time, and includes customer email and each order's active mailbox count. The page renders filters as a GET form without a page field, so applying either filter starts again at page 1; pagination links preserve the selected filters. Desktop shows the controls above the table, while mobile opens them from a Filters disclosure. Keeping query validation and data loading on the server leaves the page and filter form free of client-side persistence logic.
 
+### Admin failed-mailbox retry
+
+The retry Server Action validates the order ID and establishes the admin session before calling `src/features/orders/services/retry-failed-mailboxes.ts`, which checks the role again at the service boundary. `src/dal/admin-retries.ts` locks the order, accepts only the FAILED → PENDING transition, resets only completed FAILED mailbox rows to a fresh queued attempt, and writes the order, mailbox, and admin audit events in the same transaction. The locked parent order prevents two admins from retrying the same failure set at once. Resetting every mailbox was rejected because active mailboxes must remain untouched and must never be provisioned twice.
+
 ### Versioned SQL migrations
 
 Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations live in `drizzle/`. The bootstrap migration creates the `app` schema without introducing feature tables. Each later schema change can be reviewed and reproduced from migration history. Applying schema changes only with `drizzle-kit push` was rejected because it does not provide a committed migration history for clean setup and review.
@@ -62,7 +66,7 @@ The same sign-in form redirects customers to `/customer/orders` and admins to `/
 
 The shared `/orders/[orderId]` route is a Server Component that composes `src/features/orders/queries/get-order-detail.ts` with `src/features/orders/components/order-detail.tsx`. The query resolves the caller from the database-backed session, then selects either a customer scope containing that session's user ID or the admin scope after checking the stored role. The DAL applies customer ownership in SQL, so changing the order ID in the URL cannot reveal another customer's record. Missing orders and customer orders outside the caller's scope both lead to the same `notFound()` response.
 
-The page receives a safe detail DTO with mailbox statuses, aggregate ready counts, and audit status transitions and timestamps. It does not receive worker error strings or actor user IDs. The timeline displays only the old and new status and when the change was recorded. A return link is limited to the matching caller role's local order list path, while preserving that list's query string.
+The page receives a safe detail DTO with mailbox statuses, aggregate ready counts, and audit status transitions and timestamps. Admins also receive the customer email and the email attached to an admin retry event; customer-scoped reads set those identity fields to null. No caller receives worker error strings. The timeline labels mailbox events and shows who retried an order and when. A return link is limited to the matching caller role's local order list path, while preserving that list's query string.
 
 ## Current boundaries
 
@@ -70,13 +74,13 @@ The page receives a safe detail DTO with mailbox statuses, aggregate ready count
 - `src/features/auth/`: validated sign-in and sign-out form action plus server-rendered form.
 - `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
 - `src/features/orders/queries/`: server-only customer/admin list and order detail queries, including role checks and URL filter validation.
-- `src/features/orders/components/`: customer/admin list views, detail summary, mailbox progress, safe status timeline, and responsive order-entry sheet.
+- `src/features/orders/components/`: customer/admin list views, detail summary, mailbox progress, safe status timeline, responsive order-entry sheet, and admin retry confirmation.
 - `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
-- `src/features/orders/schemas/`, `actions/`, and `services/`: create-order input validation, client-safe Server Action response, customer authorization, payload fingerprint, and creation workflow.
-- `src/features/orders/hooks/` and `components/`: focused customer form state/retry behavior and responsive order-entry sheet presentation.
+- `src/features/orders/schemas/`, `actions/`, and `services/`: create-order and retry input validation, client-safe Server Action responses, customer/admin authorization, idempotency, and retry workflows.
+- `src/features/orders/hooks/` and `components/`: focused customer form and admin retry workflows, responsive order-entry sheet, and order detail presentation.
 - `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
 - `src/dal/`: ORM schemas and server-only order/mailbox persistence operations.
 - `src/server/`: server-only shared database connection setup.
 - `drizzle/`: SQL migration history and snapshots.
 
-Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, the responsive customer order-entry sheet, customer/admin lists, role-aware order detail, order/mailbox DAL operations, and seeded authentication are implemented. The provisioning worker remains future work.
+Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, the responsive customer order-entry sheet, customer/admin lists, role-aware order detail, order/mailbox DAL operations, and seeded authentication are implemented. Admin retry returns terminally failed mailboxes to the durable worker queue.
