@@ -4,7 +4,7 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** The currently opened implementation PRs #29–#34 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented.
+**Implementation status:** The currently opened implementation PRs #29–#35 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
 
@@ -240,4 +240,4 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Checks: `npm run lint`, `npm run typecheck -- --incremental false`, `npm test` (19 passed), `TEST_DATABASE_URL` on local `mailbox_order_manager_test` with `npm run test:integration` (4 passed), `npm run db:check`, `npm run db:migrate`, `npm run db:seed`, `npm run build -- --webpack`, and `git diff --check` passed. Browser checks covered default admin empty state, status filtering, one active-filter clear link, clearing filter state, customer sign-in and empty list, opening the new-order sheet, and selecting a provider. No browser order was submitted, so the demo database remains empty.
 - Docker: Confirmed `jobtask-db-1` healthy on localhost:5432; migrations applied and seeded local demo accounts.
 - Time tracking: Phase start was not recorded, so elapsed time is not reliably measured or added to the tracked total.
-- Delivery: Opened [PR #35](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/35) from `codex/admin-filters-shadcn` to `main`. The GitHub connector reports no hosted statuses or submitted reviews; local checks and browser review passed.
+- Delivery: [PR #35](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/35) from `codex/admin-filters-shadcn` to `main` merged at 06:08 UTC on 2026-12-07. No hosted statuses or submitted reviews were reported before merge; local checks and browser review passed.
