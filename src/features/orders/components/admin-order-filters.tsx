@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -130,9 +130,9 @@ export function AdminOrderFilters({ filters }: AdminOrderFiltersProps) {
             <FilterFields filters={filters} idSuffix="mobile" />
             <Button type="submit" className="h-10">Apply filters</Button>
             {hasActiveFilters && (
-              <Button variant="link" render={<Link href="/admin/orders" />}>
+              <Link className={buttonVariants({ variant: "link" })} href="/admin/orders">
                 Clear filters
-              </Button>
+              </Link>
             )}
           </form>
         </SheetContent>

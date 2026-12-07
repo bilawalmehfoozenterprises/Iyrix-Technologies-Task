@@ -4,7 +4,7 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** The currently opened implementation PRs #29–#35 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented.
+**Implementation status:** Implementation PRs #29–#38 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented. Parent issue #1 remains open.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
 
@@ -95,6 +95,16 @@ Issue #5 review corrections observed during this phase:
 | **Total reliably tracked** | **0:35:38 elapsed** | Includes previously tracked issue #2, the parallel #4/#9 interval, integration/final checks, PR delivery, schema modularization, and issue #5 review/delivery. Issue #3 and earlier repository preparation time were not reliably measured. |
 
 The four-hour cap has not been reached. Continue tracking later work and list any unfinished scope when the cap is reached.
+
+## Base UI button semantics follow-up (2026-12-07)
+
+- Planning approach: Trace the reported Base UI console warning to all `Button` render-prop link usages. Keep native buttons for actions and use Next.js `Link` elements styled with the existing shadcn button variants for navigation.
+- Key prompt summary: Fix the reported warning that Base UI's shadcn Button expects a native `<button>` but the new-order Cancel control renders a Next.js Link.
+- AI review correction: The order sheet wrapped a navigation link in the Base UI Button with `nativeButton` left at its default. A source scan also found the same pattern in the mobile admin Clear filters link; both were changed to semantic Next.js links styled with shadcn button variants.
+- Hand changes: Replaced the Cancel and mobile Clear filters `Button render={<Link />}` compositions with styled links. Kept submit and Apply filters as native buttons.
+- Checks: `npm run lint`, `npm run typecheck -- --incremental false`, `npm test` (19 passed), `npm run build -- --webpack`, and `git diff --check` passed. Browser verification confirmed Cancel navigates back to customer orders and mobile Clear filters navigates to the unfiltered admin list; browser console had no errors or warnings.
+- Time tracking: Started 11:35:07 PKT and completed at 11:37:49 PKT on 2026-12-07 (0:02:42 elapsed).
+- Delivery: Pending focused PR.
 
 ## Issues #7, #8, #11, #14, and #15 implementation phase
 
