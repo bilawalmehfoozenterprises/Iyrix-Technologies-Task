@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --conditions=react-server --import tsx --test src/features/orders/domain/order-state.test.ts src/features/orders/providers/mock-provider.test.ts src/features/orders/schemas/create-order.test.ts",
+    "test": "node --conditions=react-server --import tsx --test src/features/orders/domain/order-state.test.ts src/features/orders/providers/mock-provider.test.ts src/features/orders/schemas/create-order.test.ts src/features/orders/hooks/order-list-polling.test.ts",
     "test:integration": "node scripts/test-order-creation.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
