@@ -5,13 +5,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrderListPollingIndicator } from "@/features/orders/components/order-list-polling-indicator";
 import type { AdminOrderListItem } from "@/dal/orders";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AdminOrderFilters } from "@/features/orders/components/admin-order-filters";
 
 type AdminOrderListProps = {
   items: AdminOrderListItem[];
@@ -23,9 +17,6 @@ type AdminOrderListProps = {
   pageCount: number;
   total: number;
 };
-
-const statusOptions = ["PENDING", "PROVISIONING", "ACTIVE", "FAILED"] as const;
-const providerOptions = ["GOOGLE", "MICROSOFT"] as const;
 
 function pageHref(page: number, filters: AdminOrderListProps["filters"]): string {
   const params = new URLSearchParams();
@@ -52,55 +43,7 @@ export function AdminOrderList({ items, filters, page, pageCount, total }: Admin
   return (
     <Card>
       <CardContent className="space-y-5 py-5">
-        <section aria-labelledby="order-filters-title" className="space-y-3">
-          <h2 id="order-filters-title" className="text-sm font-semibold">Filter orders</h2>
-          <form
-            key={`${filters.status ?? "all"}:${filters.provider ?? "all"}`}
-            action="/admin/orders"
-            method="get"
-            className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
-          >
-            <div className="grid gap-2 text-sm font-medium">
-              <label htmlFor="status-filter">Status</label>
-              <Select name="status" defaultValue={filters.status}>
-                <SelectTrigger id="status-filter" className="h-10 w-full min-w-44 sm:w-48">
-                  <SelectValue placeholder="All statuses" />
-                </SelectTrigger>
-                <SelectContent>
-                  {statusOptions.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {status.toLowerCase().replace("_", " ")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2 text-sm font-medium">
-              <label htmlFor="provider-filter">Provider</label>
-              <Select name="provider" defaultValue={filters.provider}>
-                <SelectTrigger id="provider-filter" className="h-10 w-full min-w-44 sm:w-48">
-                  <SelectValue placeholder="All providers" />
-                </SelectTrigger>
-                <SelectContent>
-                  {providerOptions.map((provider) => (
-                    <SelectItem key={provider} value={provider}>
-                      {provider === "GOOGLE" ? "Google" : "Microsoft"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" className="h-10">Apply filters</Button>
-            {hasActiveFilters && (
-              <Link
-                href="/admin/orders"
-                className="inline-flex h-10 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Clear filters
-              </Link>
-            )}
-          </form>
-        </section>
+        <AdminOrderFilters filters={filters} />
 
         <OrderListPollingIndicator hasProcessingOrders={hasProcessingOrders} />
 
