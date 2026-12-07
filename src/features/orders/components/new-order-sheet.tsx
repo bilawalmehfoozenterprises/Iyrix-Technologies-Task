@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -143,13 +143,12 @@ export function NewOrderSheet() {
               )}
 
               <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  render={<Link href="/customer/orders" />}
+                <Link
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                  href="/customer/orders"
                 >
                   Cancel
-                </Button>
+                </Link>
                 <Button type="submit" disabled={isPending} className="min-w-36">
                   {isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
                   {isPending ? "Creating order…" : "Create order"}
