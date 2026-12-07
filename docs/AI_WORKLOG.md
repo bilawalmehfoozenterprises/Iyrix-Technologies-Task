@@ -4,7 +4,7 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Implementation PRs #29–#38 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented. Parent issue #1 remains open.
+**Implementation status:** Implementation PRs #29–#39 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented. Parent issue #1 remains open.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
 
@@ -104,6 +104,16 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Hand changes: Replaced the Cancel and mobile Clear filters `Button render={<Link />}` compositions with styled links. Kept submit and Apply filters as native buttons.
 - Checks: `npm run lint`, `npm run typecheck -- --incremental false`, `npm test` (19 passed), `npm run build -- --webpack`, and `git diff --check` passed. Browser verification confirmed Cancel navigates back to customer orders and mobile Clear filters navigates to the unfiltered admin list; browser console had no errors or warnings.
 - Time tracking: Started 11:35:07 PKT and completed at 11:37:49 PKT on 2026-12-07 (0:02:42 elapsed).
+- Delivery: Pending focused PR.
+
+## Order history card layout follow-up (2026-12-07)
+
+- Planning approach: Keep the status history card at its content height while the mailbox progress card determines the grid row height. Make history sticky only at desktop widths so it stays visible as the mailbox list scrolls and remains in normal flow on mobile.
+- Key prompt summary: Fix the full-height Status history card shown in the supplied order-detail screenshot, and keep it pinned while scrolling.
+- AI review correction: The two-column CSS grid stretches its children to the taller mailbox progress row by default. Set the grid items to start alignment and apply sticky positioning to the history card at the desktop breakpoint.
+- Hand changes: Added `items-start` to the progress/history grid and `self-start lg:sticky lg:top-6` to the history card. The card now keeps its content height and pins beside the long mailbox list on desktop; it stays in normal flow on mobile.
+- Checks: `npm run lint`, `npm run typecheck -- --incremental false`, `npm test` (19 passed), and `git diff --check` passed. Browser review with a 50-mailbox order confirmed the history card remains pinned while the list scrolls.
+- Time tracking: Started 11:55:40 PKT and completed at 11:57:26 PKT on 2026-12-07 (0:01:46 elapsed).
 - Delivery: Pending focused PR.
 
 ## Issues #7, #8, #11, #14, and #15 implementation phase

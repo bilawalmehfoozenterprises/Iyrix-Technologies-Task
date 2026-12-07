@@ -86,7 +86,7 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
         </Card>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <OrderLiveProgress
           key={order.id}
           orderId={order.id}
@@ -98,7 +98,7 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
           }}
         />
 
-        <Card>
+        <Card className="self-start lg:sticky lg:top-6">
           <CardHeader>
             <CardTitle>Status history</CardTitle>
             <CardDescription>Recorded order and mailbox status changes.</CardDescription>
