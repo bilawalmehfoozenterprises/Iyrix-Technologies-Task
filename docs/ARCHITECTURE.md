@@ -1,86 +1,54 @@
 # Architecture
 
-This document records patterns implemented so far. Feature-specific patterns will be added as their work items are completed.
+The app uses Next.js App Router, strict TypeScript, PostgreSQL, and Drizzle. `src/app/` owns URLs and composes server-rendered feature views. The `next.config.ts` does not enable Cache Components; authenticated database reads and order progress remain request-time data.
 
 ## Patterns in use
 
-### App Router with server-first rendering
+### Server-first App Router and feature slices
 
-Next.js URLs and page composition live in `src/app/`. The starter page is a Server Component; client code will be introduced only where an interaction requires it. This keeps database and server configuration out of the browser bundle.
+Pages and layouts are Server Components. They resolve route parameters, load feature queries, and compose components from `src/features/`. Client Components are kept at interaction points such as the order form, retry confirmation, and progress indicators. This keeps session checks and database access on the server; making whole pages Client Components was rejected because it would move those boundaries into browser code.
 
-### Data Access Layer boundary
+### Service layer and data access layer
 
-Database schema definitions and server-only persistence functions live in `src/dal/`, while the shared PostgreSQL pool and Drizzle connection live in `src/server/database.ts`. `src/dal/orders.ts` creates orders, mailbox rows, idempotency records, and the initial audit entry in one transaction; list and detail reads return small DTOs and apply customer ownership filters in SQL. Services establish the caller's identity and role before selecting a customer or admin read scope. Centralizing persistence here keeps SQL and ownership filters out of routes and UI; direct ORM access from feature code was rejected because it would make those boundaries harder to review consistently.
+Feature actions validate input and map results to client-safe responses. Services resolve the current user and role and orchestrate each use case. Server-only DAL modules in `src/dal/` own Drizzle queries, transactions, ownership scoping, and safe DTOs. For example, order creation lives in `src/features/orders/services/create-order.ts` and `src/dal/orders.ts`; admin retry uses `src/features/orders/services/retry-failed-mailboxes.ts` and `src/dal/admin-retries.ts`. Keeping ORM operations out of route handlers and components makes authorization and transaction boundaries reviewable.
 
-### Customer order-list query
+### Order and mailbox state machine
 
-`src/features/orders/queries/customer-order-list.ts` loads the signed-in customer's newest orders through a customer-scoped DAL query. The `/customer/orders` Server Component renders a desktop table or stacked mobile cards, including requested and ready mailbox counts, and preserves the list URL when linking to order detail. The customer list query stays on the server so caller identity and database access never enter the browser bundle; a broad client-side list was rejected because it would expose more order data and duplicate server authorization.
+`src/features/orders/domain/order-state.ts` defines the allowed transitions without React, Next.js, or persistence imports. Both orders and mailboxes move from `PENDING` to `PROVISIONING`, then to `ACTIVE` or `FAILED`; an admin retry may move a failed item back to `PENDING`. Order status is rolled up from mailbox states, so ready counts can show partial success while the order stays `FAILED`. Explicit transition tables and unit tests were chosen over event-sourced current state because this workflow has a short lifecycle and the audit table already preserves history.
 
-### Order creation service and idempotency
+### Idempotent order creation
 
-The create-order contract is validated at the Server Action boundary in `src/features/orders/schemas/` and `src/features/orders/actions/`. `src/features/orders/services/create-order.ts` resolves the signed-in customer, normalizes the provider, hashes the normalized order payload, and delegates all writes to the DAL. The database stores a unique customer/key pair in the same transaction as the order, mailbox rows, and first audit event. A repeated key with the same payload returns the original order; a changed payload receives a safe conflict result. The durable uniqueness and transaction lock were selected over an in-memory duplicate check because application-only checks race when submissions arrive together.
+The creation form generates a key per intentional submission. `src/dal/orders.ts` stores a unique customer/key record and order payload hash in the same transaction as the order, mailboxes, and first audit event. Replaying a key with the same payload returns the existing order; changing the payload is rejected. A database lock and unique constraint were chosen over an in-memory duplicate check, which could race across app processes.
 
-### Focused New Order form
+### Provider Strategy and durable worker queue
 
-The `/customer/orders/new` Server Component verifies the customer role before rendering `src/features/orders/components/new-order-sheet.tsx`. That small Client Component provides the desktop side sheet and mobile bottom sheet; its form state, field errors, submission status, and retry key live in `src/features/orders/hooks/use-create-order-form.ts`. The hook calls the validated Server Action and retains the same key when a lost response could hide a committed order, while changed input receives a fresh key. Keeping the async form workflow in a feature hook leaves the sheet focused on accessible presentation; making the whole route a Client Component was rejected because it would move server-only auth and data boundaries into browser code.
+The `MailboxProvider` contract in `src/features/orders/providers/provider.ts` is implemented by mock Google and Microsoft adapters. `src/features/orders/services/run-mailbox-worker.ts` selects the adapter and processes eligible mailbox items; it does not contain provider-specific branches. The Strategy pattern keeps those adapters interchangeable, while injected random and delay functions make tests deterministic.
 
-### Admin order-list query and pagination
+Mailbox work state is stored with each mailbox row in PostgreSQL. `src/dal/mailbox-work.ts` claims eligible work with row locking and `SKIP LOCKED`, then uses a claim token and lease expiry so concurrent worker runs do not duplicate an attempt and interrupted claims can recover. The worker automatically retries a provider failure once. A durable database queue was chosen over an in-memory queue because work must survive process restarts and multiple runs.
 
-The admin list is composed by the Server Component in `src/app/admin/orders/page.tsx` and the server-only query in `src/features/orders/queries/admin-order-list.ts`. The query checks the caller's admin role, validates status, provider, and page values from the URL, then passes accepted filters to `listAdminOrders` in the DAL. That read combines status and provider in SQL, orders newest first, returns 20 rows at a time, and includes customer email and each order's active mailbox count. The page renders filters as a GET form without a page field, so applying either filter starts again at page 1; pagination links preserve the selected filters. Desktop shows the controls above the table, while mobile opens them from a Filters disclosure. Keeping query validation and data loading on the server leaves the page and filter form free of client-side persistence logic.
+### Admin retry and audit history
 
-### Admin failed-mailbox retry
+`src/features/orders/actions/retry-order.ts` validates the order ID and checks the current admin session. The service repeats the role check; `src/dal/admin-retries.ts` locks the order, permits only `FAILED → PENDING`, returns failed mailboxes to the queue with a fresh retry allowance, and keeps active mailboxes unchanged. Order, mailbox, and admin retry audit events are written in the same transaction as the status change. A relational audit table was chosen over event sourcing: it records who changed a status and when without requiring event replay to reconstruct current state.
 
-The retry Server Action validates the order ID and establishes the admin session before calling `src/features/orders/services/retry-failed-mailboxes.ts`, which checks the role again at the service boundary. `src/dal/admin-retries.ts` locks the order, accepts only the FAILED → PENDING transition, resets only completed FAILED mailbox rows to a fresh queued attempt, and writes the order, mailbox, and admin audit events in the same transaction. The locked parent order prevents two admins from retrying the same failure set at once. Resetting every mailbox was rejected because active mailboxes must remain untouched and must never be provisioned twice.
+### Authentication and ownership
 
-### Versioned SQL migrations
+Passwords use salted scrypt digests. `src/server/auth/session.ts` stores an opaque random cookie token whose hash and expiry live in PostgreSQL. Services resolve identity and role from that session; client input never supplies the caller ID. Customer reads are scoped by the session's customer ID in the DAL, while admin-only operations check the stored role. A user identity signed only into a cookie was rejected because database sessions can be revoked and role changes are read on the next request.
 
-Drizzle Kit configuration lives in `drizzle.config.ts`, and committed migrations live in `drizzle/`. The bootstrap migration creates the `app` schema without introducing feature tables. Each later schema change can be reviewed and reproduced from migration history. Applying schema changes only with `drizzle-kit push` was rejected because it does not provide a committed migration history for clean setup and review.
+### Progress polling
 
-### Relational persistence constraints and durable worker claims
+The detail page remains server-rendered for its initial read. `src/app/api/orders/[orderId]/status/route.ts` validates and authorizes status requests, then calls a feature query for a minimal fresh DTO. `use-order-progress.ts` polls every three seconds while provisioning continues and keeps the last result during temporary failures. Order lists use `use-order-list-polling.ts` to refresh every ten seconds only while at least one order is in progress. Small client hooks own this timing behavior; route pages do not contain effects or polling logic.
 
-The order persistence schema is defined in `src/dal/schema/` and created by `drizzle/0001_order_persistence.sql` inside the existing PostgreSQL `app` schema. Table definitions are split by persistence boundary, with shared enums and schema namespace in their own modules. It includes users, orders, mailbox items, idempotency records, and audit events. Database constraints enforce unique order references, one idempotency key per user, one idempotency record per order, mailbox ordinals, foreign-key ownership, and the mailbox-count range. Drizzle Kit loads the schema modules through a glob in `drizzle.config.ts`.
+## Feature boundaries
 
-Mailbox work uses a durable claim state (`QUEUED`, `CLAIMED`, `RETRYABLE`, or `COMPLETED`) with an attempt count, availability time, claim token, and lease expiry. Check constraints keep claim and completion timestamps consistent with the work state. Partial indexes support finding eligible work and expired claims after a worker interruption. A lease-based claim was chosen over an in-memory queue because separate worker runs must recover pending work and avoid claiming the same mailbox concurrently.
+- `src/app/`: App Router pages and HTTP adapters.
+- `src/features/auth/`: sign-in/out actions and presentation.
+- `src/features/orders/actions/`, `components/`, `domain/`, `hooks/`, `providers/`, `queries/`, `schemas/`, and `services/`: feature-owned validation, use cases, UI, and client workflows.
+- `src/dal/`: server-only Drizzle persistence and safe DTO mapping.
+- `src/server/`: database pool, session, and password primitives.
+- `drizzle/`: versioned PostgreSQL migrations.
 
-Audit rows record order or mailbox status changes with the actor and prior/next status. Mailbox audit rows include a composite foreign key to ensure the mailbox belongs to the recorded order. The relational audit table was chosen over event sourcing: it preserves the required history without making event replay the source of current order state.
+## Rejected alternatives
 
-### Order state machine
-
-The order feature uses pure transition rules in `src/features/orders/domain/order-state.ts`. Order and mailbox status changes follow `PENDING → PROVISIONING → ACTIVE` or `FAILED`; a failed order or mailbox can return to `PENDING` for retry. Invalid transitions return the current status unchanged.
-
-Order status is rolled up from mailbox statuses. Any failed mailbox makes the order `FAILED`, even when other mailboxes are active. The progress summary reports ready mailbox count separately so the UI can show partial readiness without mislabeling the order as successful.
-
-This keeps lifecycle rules independent from Next.js, persistence, and provider code. An event-sourced state model was rejected because each order has a short, fixed lifecycle; explicit transition tables are easier to inspect and test while the audit log remains a separate persistence concern.
-
-### Provider Strategy and mock adapters
-
-The server-only provider contract lives in `src/features/orders/providers/provider.ts`. Google and Microsoft adapters in the same feature implement that contract through a shared mock factory. A worker can select a provider by order provider name and call the same method; injected delay and random sources make provider behavior deterministic in tests. The Strategy pattern keeps provider-specific behavior behind a common interface. Direct provider branching inside the worker was rejected because it would couple orchestration to each provider and make isolated tests harder.
-
-### Server-managed authentication and role checks
-
-Authentication code lives in `src/features/auth/`, `src/server/auth/`, and `src/dal/auth.ts`. Passwords are stored as salted scrypt digests, and sign-in creates a random opaque cookie token whose hash is saved with an expiry in PostgreSQL. Each protected Server Component or action resolves the current user and role from that database session; client form fields never supply caller identity. `requireRole` applies the admin/customer boundary on protected pages, while issue-owned order services should pass the returned caller ID into scoped DAL functions. A signed user object stored entirely in a cookie was rejected because the database-backed session can be revoked on sign-out and role changes are read on the next request.
-
-The same sign-in form redirects customers to `/customer/orders` and admins to `/admin/orders`. Seeded demo credentials are for the local database only; the seed script refuses non-local hostnames. The customer and admin lists and shared order detail page load through role-checked feature queries.
-
-### Role-aware order detail query and page
-
-The shared `/orders/[orderId]` route is a Server Component that composes `src/features/orders/queries/get-order-detail.ts` with `src/features/orders/components/order-detail.tsx`. The query resolves the caller from the database-backed session, then selects either a customer scope containing that session's user ID or the admin scope after checking the stored role. The DAL applies customer ownership in SQL, so changing the order ID in the URL cannot reveal another customer's record. Missing orders and customer orders outside the caller's scope both lead to the same `notFound()` response.
-
-The page receives a safe detail DTO with mailbox statuses, aggregate ready counts, and audit status transitions and timestamps. Admins also receive the customer email and the email attached to an admin retry event; customer-scoped reads set those identity fields to null. No caller receives worker error strings. The timeline labels mailbox events and shows who retried an order and when. A return link is limited to the matching caller role's local order list path, while preserving that list's query string.
-
-## Current boundaries
-
-- `src/app/`: Next.js routes, metadata, sign-in, role-protected order list entry points, the shared `/orders/[orderId]` detail route, and the `/customer/orders/new` entry point.
-- `src/features/auth/`: validated sign-in and sign-out form action plus server-rendered form.
-- `src/server/auth/`: password hashing, opaque session cookie lifecycle, and caller/role checks.
-- `src/features/orders/queries/`: server-only customer/admin list and order detail queries, including role checks and URL filter validation.
-- `src/features/orders/components/`: customer/admin list views, detail summary, mailbox progress, safe status timeline, responsive order-entry sheet, and admin retry confirmation.
-- `src/features/orders/domain/`: pure order and mailbox status transitions and progress summaries.
-- `src/features/orders/schemas/`, `actions/`, and `services/`: create-order and retry input validation, client-safe Server Action responses, customer/admin authorization, idempotency, and retry workflows.
-- `src/features/orders/hooks/` and `components/`: focused customer form and admin retry workflows, responsive order-entry sheet, and order detail presentation.
-- `src/features/orders/providers/`: server-only provider contract, mock adapters, and deterministic provider tests.
-- `src/dal/`: ORM schemas and server-only order/mailbox persistence operations.
-- `src/server/`: server-only shared database connection setup.
-- `drizzle/`: SQL migration history and snapshots.
-
-Order and mailbox table definitions, uniqueness rules, audit storage, durable worker claim fields, mock provider strategies, idempotent order creation, the responsive customer order-entry sheet, customer/admin lists, role-aware order detail, order/mailbox DAL operations, and seeded authentication are implemented. Admin retry returns terminally failed mailboxes to the durable worker queue.
+- In-memory queue: cannot recover work after a process restart or coordinate multiple worker runs.
+- Event sourcing: adds replay and projection complexity for a small fixed workflow; transactional audit rows already provide the required timeline.
+- ORM access in routes/components: would mix persistence with HTTP or presentation and make caller scoping harder to verify.

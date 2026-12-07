@@ -21,10 +21,10 @@
 These are concise summaries of prompts used during project preparation and implementation, not exact quotations:
 
 1. Create the Mailbox Order Manager PRD and project-specific ACT guidance from the supplied task requirements.
-2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
-3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
-4. Implement issue #4's persistence schema, issue #9's provider adapters, and issue #5's scoped order DAL in separate worktrees.
-5. Implement issues #12–13 admin retry and detail UI with transactional resets, audit attribution, and confirmation.
+2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and seeded authentication.
+3. Implement framework-independent order/mailbox transitions, idempotent creation, scoped DAL operations, and provider adapters.
+4. Build the customer/admin order screens, responsive order form, detail view, audit history, and role checks in issue-scoped slices.
+5. Implement worker, admin retry, progress polling, and delivery documentation in separate issue worktrees; audit prior App Router code against installed Next.js guidance.
 
 ## AI review corrections
 
@@ -215,3 +215,14 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Hand changes: Added the atomic mailbox claim/lease and completion DAL, provider orchestration service, npm run worker CLI, deterministic unit tests, and isolated PostgreSQL concurrency/retry/audit integration tests. Updated the integration runner to include worker coverage and serialize database-wide worker tests. No README or architecture changes were made in this issue branch; issue #18 owns that documentation.
 - Checks: npm run typecheck -- --incremental false, npm run lint, npm test (17 passed), TEST_DATABASE_URL against local mailbox_order_manager_test with npm run test:integration (3 passed), npm run build, npm run worker (processed 0 attempts), and npm run db:check passed. The production build and CLI needed local dependency installation because the managed worktree had no local node_modules; the locked npm ci completed with zero reported vulnerabilities.
 - Time tracking: Exact start time was not captured. The implementation and PR finished at 05:25:22 UTC UTC on 2026-12-07; elapsed time is not reliably measured and is not added to the tracked total.
+
+## Issue #18 documentation phase (2026-12-07)
+
+- Planning approach: Compare the README and architecture guide with the PRD, issue acceptance criteria, Docker configuration, actual package scripts, and the separate feature PRs. Keep instructions limited to checked-in commands and record the missing demo recording explicitly. Follow the PRD's four-hour cap as source of truth.
+- Key prompt summary: Update clean-clone setup, migration/seeding, worker, test, and limitation instructions; name implemented architecture patterns and rejected alternatives; keep worklog evidence factual.
+- AI review corrections: No new model-generated implementation error was observed during this documentation phase. Existing reviewed corrections remain listed above.
+- Hand changes: Rewrote the setup and test instructions, documented safe test-database reset commands and the one-shot worker, and refreshed architecture boundaries for the service/DAL, state machine, provider Strategy, durable worker queue, audit log, auth, and polling hooks. `CLAUDE.md` already exists and points to `AGENTS.md`; it was left unchanged.
+- Checks: Reviewed README commands against `package.json`, `docker-compose.yml`, the migration/test runner, and the merged `npm run worker` entry point. `git diff --check` passed; no tests were run for this docs-only phase.
+- Time tracking: Start time was not captured. Elapsed time is not reliably measured and is not added to the prior tracked total.
+- Unfinished: The PRD demo video has no recording or link available in this task; this remains outstanding.
+- Commits/PR: PR #34 is open and ready for merge after review.
