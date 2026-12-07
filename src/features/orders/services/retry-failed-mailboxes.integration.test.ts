@@ -5,6 +5,7 @@ import test from "node:test";
 import { eq, inArray } from "drizzle-orm";
 
 import { retryFailedMailboxes } from "@/dal/admin-retries";
+import { getOrderDetail } from "@/dal/orders";
 import { auditEvents } from "@/dal/schema/audit-events";
 import { mailboxItems } from "@/dal/schema/mailbox-items";
 import { orders } from "@/dal/schema/orders";
@@ -14,8 +15,9 @@ import { getDatabase, getDatabasePool } from "@/server/database";
 test("admin retry resets only failed mailboxes and records all changes atomically", async () => {
   const database = getDatabase();
   const token = randomUUID();
+  const adminEmail = `admin-${token}@example.test`;
   const [admin] = await database.insert(users).values({
-    email: `admin-${token}@example.test`, role: "ADMIN", passwordHash: "test-hash",
+    email: adminEmail, role: "ADMIN", passwordHash: "test-hash",
   }).returning({ id: users.id });
   assert.ok(admin);
 
@@ -58,6 +60,15 @@ test("admin retry resets only failed mailboxes and records all changes atomicall
     assert.equal(events.filter(({ entityType, fromStatus, toStatus, actorUserId }) =>
       entityType === "MAILBOX" && fromStatus === "FAILED" && toStatus === "PENDING" && actorUserId === admin.id,
     ).length, 2);
+
+    const adminDetail = await getOrderDetail({ scope: { kind: "admin" }, orderId: order.id });
+    assert.equal(adminDetail?.customerEmail, adminEmail);
+    assert.equal(adminDetail?.auditEvents.find(({ actorType }) => actorType === "ADMIN")?.actorEmail, adminEmail);
+    assert.ok(adminDetail?.auditEvents.every((event) => event.mailboxOrdinal !== null || event.entityType === "ORDER"));
+
+    const customerDetail = await getOrderDetail({ scope: { kind: "customer", customerId: admin.id }, orderId: order.id });
+    assert.equal(customerDetail?.customerEmail, null);
+    assert.ok(customerDetail?.auditEvents.every((event) => event.actorEmail === null));
 
     assert.deepEqual(
       await retryFailedMailboxes({ orderId: order.id, adminUserId: admin.id }),

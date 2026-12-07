@@ -24,7 +24,7 @@ These are concise summaries of prompts used during project preparation and imple
 2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
 3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
 4. Implement issue #4's persistence schema, issue #9's provider adapters, and issue #5's scoped order DAL in separate worktrees.
-5. Implement issue #12's admin-only retry operation with transactional failed-mailbox resets and audit history.
+5. Implement issues #12–13 admin retry and detail UI with transactional resets, audit attribution, and confirmation.
 
 ## AI review corrections
 
@@ -166,3 +166,14 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` against local `mailbox_order_manager_test` (2 tests), and `git diff --check` passed after the final edits. The first lint run found one unused test import, which was removed.
 - Time tracking: Start time was not captured. PR #30 opened at 05:19 UTC on 2026-12-07; elapsed time is not reliably measured because the phase start was not captured.
 - Commits/PR: `d589a91` implements issue #12; PR #30 is open against `main`. GitHub reported no branch checks. Issue #16 is complete in PR #29; #10 and #17 remain in progress, with #13 and #18 still open.
+
+
+## Issue #13 admin detail phase
+
+- Planning approach: Preserve the server-rendered initial detail query and add admin-only identity fields in the DAL projection. Keep the retry confirmation in a small Client Component and its async action/toast workflow in a feature hook.
+- Key prompt summary: Implement issue #13 in an issue-specific worktree stacked on #12: show admin customer/order/mailbox details and safe actor-attributed history, then confirm the failed-mailbox count before invoking the admin retry action.
+- AI review corrections: TypeScript caught that the retry integration test selected only an admin ID while assertions read `admin.email`; moved the generated test email into a named local variable. The initial Turbopack build could not resolve Next.js through the external managed-worktree dependency symlink; reran with installed Next.js `--webpack` mode and the build passed.
+- Hand changes: Added admin-scoped customer and actor email DTO fields (customer DTOs retain null identities), mailbox labels in history, the shadcn-style AlertDialog wrapper, focused retry hook, confirmation UI, toast feedback, and Lucide icons.
+- Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` (2 tests on the local `_test` database), `npm run build -- --webpack`, and `git diff --check` passed.
+- Time tracking: Start time was not captured; elapsed time is not reliably measured.
+- Commits/PR: Pending. PR #12 is #30; detail PR will target that branch. Other work: #16 PR #29, #17 PR #31, and #10 in progress; #18 remains open.
