@@ -158,10 +158,11 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 
 ### Issue #17 admin and customer list polling
 
-- Status: Implementation and focused checks complete; commit and PR creation pending.
+- Status: Implemented and delivered in open PR #31.
 - Planning approach: Keep both list pages as Server Components, refresh their server-rendered data through a small client hook only while pending/provisioning orders exist, and extract the admin list UI from its route into the orders feature.
 - Key prompt summary: Implement issue #17 with 10-second polling that stops when lists have no in-progress orders, preserve list filters/page through detail navigation, add deterministic timer coverage, and correct the admin route's oversized UI boundary.
 - AI review correction: The first fake timer test cast a number directly to Node's `Timeout` type and used a scheduler shape incompatible with TypeScript's overloaded timer globals. Typecheck caught both issues; the scheduler now has a small explicit interval interface and the fake timer uses a valid numeric identifier.
 - Hand changes: Added the shared polling schedule helper, React hook, and small refresh indicator; extracted the admin filters/table/pagination into a feature component; linked admin order references to details with a return path containing the selected filters and page; replaced the customer empty-state glyph with a Lucide icon; and added polling interval tests.
 - Checks: `npm run typecheck -- --incremental false`, `npm run lint`, `npm test` (15 passed), and `git diff --check` passed. Full app build not run.
-- Time tracking: Exact start time was not recorded. The completion time and elapsed duration are pending commit and PR delivery; do not add an estimate to the tracked total.
+- Delivery: Commit 1d21a80 opened [PR #31](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/31) against main; GitHub reports it mergeable.
+- Time tracking: Completion was 05:20:29 UTC on 2026-12-07. The phase start was not recorded, so elapsed duration is not reliable and is not added to the tracked total.
