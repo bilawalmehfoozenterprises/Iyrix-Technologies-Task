@@ -41,7 +41,10 @@ export function NewOrderSheet() {
         if (!open) router.push("/customer/orders");
       }}
     >
-      <SheetContent className="w-full gap-0 overflow-hidden bg-background p-0 sm:max-w-xl">
+      <SheetContent
+        side="bottom"
+        className="max-h-[94dvh] w-full gap-0 overflow-hidden rounded-t-2xl bg-background p-0 sm:max-w-none md:data-[side=bottom]:inset-x-auto md:data-[side=bottom]:inset-y-0 md:data-[side=bottom]:right-0 md:data-[side=bottom]:bottom-auto md:data-[side=bottom]:left-auto md:data-[side=bottom]:top-0 md:data-[side=bottom]:h-full md:max-h-none md:w-[min(100%,38rem)] md:rounded-none md:border-l md:border-t-0"
+      >
         <SheetHeader className="border-b px-5 py-5 pr-14 sm:px-7">
           <p className="text-sm font-medium text-muted-foreground">Mailbox order</p>
           <SheetTitle className="text-xl font-semibold tracking-tight">
