@@ -4,11 +4,11 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Implementation PRs #29–#39 are merged. Issue #18 remains open because the PRD's demo video is still unavailable; no demo link has been invented. Parent issue #1 remains open.
+**Implementation status:** Implementation PRs #29–#40 are merged. The README links the user-supplied project demo and interview-day AI workflow videos. The original PRD's Claude Code-only requirement was not met; Codex use was selected in the interview ledger.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
 
-**Current phase:** Admin list empty-state and shadcn control polish completed on 2026-12-07. Exact elapsed time was not measured.
+**Current phase:** User-provided submission video links documented in the README on 2026-12-07. Exact elapsed time is recorded in the submission-links phase below.
 
 ## Planning approach
 
@@ -280,3 +280,13 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Checks: `npm run lint`, `npm run typecheck -- --incremental false`, `npm run build -- --webpack`, and `git diff --check` passed. Source scan found no native `<select>` or handwritten popover/dropdown controls. Browser review confirmed the empty admin list retains its desktop filters, mobile Filters sheet, mobile bottom order sheet, and desktop right-side order sheet. Local Docker PostgreSQL is healthy.
 - Time tracking: Phase start was not recorded; checks finished at 11:22 PKT and browser review at 11:25 PKT. Elapsed time and total time are not reliably measurable from the available record.
 - Delivery: Opened issue-scoped [PR #38](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/38); no hosted checks are configured.
+
+## Submission video links (2026-12-07)
+
+- Planning approach: Fulfill the PRD's README video-link requirement with the user-provided project demo and interview-day AI workflow links. Keep both clearly labeled at the top of the README.
+- Key prompt summary: Add the Project Demo Drive link and the Interview Day / How I Work with AI Loom link to the README, prepare the submission, and close completed GitHub issues.
+- Hand changes: Added both links at the README top and removed the obsolete note that the demo video was unavailable. Updated the worklog status to reflect merged PR #40 and the supplied videos.
+- Link check: Both supplied URLs returned HTTP 200. This confirms the pages respond; video contents and Drive sharing permissions were not independently reviewed.
+- Checks: `git diff --check` passed. No tests were run for this documentation-only change.
+- Time tracking: Started at 08:24 UTC (13:24 PKT) on 2026-12-07; completion time will be recorded before delivery.
+- Delivery: Focused README/worklog PR is the delivery vehicle for this follow-up.
