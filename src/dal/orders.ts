@@ -26,6 +26,7 @@ export type OrderListItem = {
 };
 
 export type OrderDetail = OrderListItem & {
+  customerEmail: string | null;
   mailboxes: Array<{
     id: string;
     ordinal: number;
@@ -39,6 +40,8 @@ export type OrderDetail = OrderListItem & {
     fromStatus: OrderListItem["status"] | null;
     toStatus: OrderListItem["status"];
     actorType: "CUSTOMER" | "ADMIN" | "WORKER" | "SYSTEM";
+    actorEmail: string | null;
+    mailboxOrdinal: number | null;
     createdAt: Date;
   }>;
 };
@@ -294,30 +297,43 @@ export type GetOrderDetailInput = {
 };
 
 /**
- * Returns the detail view only when the requested order is in the caller's scope.
- * Missing and out-of-scope customer orders both return null, avoiding an ownership leak.
+ * Returns details only in the authenticated caller's scope, with admin-only customer and actor emails.
+ * Customer results keep those identities null, and missing/out-of-scope orders are indistinguishable.
  */
 export async function getOrderDetail({ scope, orderId }: GetOrderDetailInput): Promise<OrderDetail | null> {
   const database = getDatabase();
-  const conditions = [eq(orders.id, orderId)];
-  if (scope.kind === "customer") {
-    conditions.push(eq(orders.customerId, scope.customerId));
-  }
-
-  const [order] = await database
-    .select({
-      id: orders.id,
-      reference: orders.reference,
-      domain: orders.domain,
-      provider: orders.provider,
-      mailboxCount: orders.mailboxCount,
-      status: orders.status,
-      createdAt: orders.createdAt,
-      updatedAt: orders.updatedAt,
-    })
-    .from(orders)
-    .where(and(...conditions))
-    .limit(1);
+  const [order] = scope.kind === "admin"
+    ? await database
+      .select({
+        id: orders.id,
+        reference: orders.reference,
+        domain: orders.domain,
+        provider: orders.provider,
+        mailboxCount: orders.mailboxCount,
+        status: orders.status,
+        createdAt: orders.createdAt,
+        updatedAt: orders.updatedAt,
+        customerEmail: users.email,
+      })
+      .from(orders)
+      .innerJoin(users, eq(orders.customerId, users.id))
+      .where(eq(orders.id, orderId))
+      .limit(1)
+    : await database
+      .select({
+        id: orders.id,
+        reference: orders.reference,
+        domain: orders.domain,
+        provider: orders.provider,
+        mailboxCount: orders.mailboxCount,
+        status: orders.status,
+        createdAt: orders.createdAt,
+        updatedAt: orders.updatedAt,
+        customerEmail: sql<string | null>`null`,
+      })
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.customerId, scope.customerId)))
+      .limit(1);
 
   if (!order) {
     return null;
@@ -335,18 +351,38 @@ export async function getOrderDetail({ scope, orderId }: GetOrderDetailInput): P
       .from(mailboxItems)
       .where(eq(mailboxItems.orderId, order.id))
       .orderBy(mailboxItems.ordinal),
-    database
-      .select({
-        id: auditEvents.id,
-        entityType: auditEvents.entityType,
-        fromStatus: auditEvents.fromStatus,
-        toStatus: auditEvents.toStatus,
-        actorType: auditEvents.actorType,
-        createdAt: auditEvents.createdAt,
-      })
-      .from(auditEvents)
-      .where(eq(auditEvents.orderId, order.id))
-      .orderBy(desc(auditEvents.createdAt), desc(auditEvents.id)),
+    scope.kind === "admin"
+      ? database
+        .select({
+          id: auditEvents.id,
+          entityType: auditEvents.entityType,
+          fromStatus: auditEvents.fromStatus,
+          toStatus: auditEvents.toStatus,
+          actorType: auditEvents.actorType,
+          actorEmail: users.email,
+          mailboxOrdinal: mailboxItems.ordinal,
+          createdAt: auditEvents.createdAt,
+        })
+        .from(auditEvents)
+        .leftJoin(mailboxItems, eq(auditEvents.mailboxItemId, mailboxItems.id))
+        .leftJoin(users, eq(auditEvents.actorUserId, users.id))
+        .where(eq(auditEvents.orderId, order.id))
+        .orderBy(desc(auditEvents.createdAt), desc(auditEvents.id))
+      : database
+        .select({
+          id: auditEvents.id,
+          entityType: auditEvents.entityType,
+          fromStatus: auditEvents.fromStatus,
+          toStatus: auditEvents.toStatus,
+          actorType: auditEvents.actorType,
+          actorEmail: sql<string | null>`null`,
+          mailboxOrdinal: mailboxItems.ordinal,
+          createdAt: auditEvents.createdAt,
+        })
+        .from(auditEvents)
+        .leftJoin(mailboxItems, eq(auditEvents.mailboxItemId, mailboxItems.id))
+        .where(eq(auditEvents.orderId, order.id))
+        .orderBy(desc(auditEvents.createdAt), desc(auditEvents.id)),
   ]);
 
   const counts = await database

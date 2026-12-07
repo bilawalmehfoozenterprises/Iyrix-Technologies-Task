@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Mail } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import type { OrderListItem } from "@/dal/orders";
+import { OrderListPollingIndicator } from "@/features/orders/components/order-list-polling-indicator";
 
 type CustomerOrderListProps = {
   orders: OrderListItem[];
@@ -45,8 +47,8 @@ export function CustomerOrderList({ orders, returnTo }: CustomerOrderListProps) 
     return (
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <div className="grid size-12 place-items-center rounded-full bg-muted text-lg" aria-hidden="true">
-            ✉
+          <div className="grid size-12 place-items-center rounded-full bg-muted" aria-hidden="true">
+            <Mail className="size-5 text-muted-foreground" />
           </div>
           <div>
             <h2 className="font-medium">No orders yet</h2>
@@ -67,6 +69,9 @@ export function CustomerOrderList({ orders, returnTo }: CustomerOrderListProps) 
 
   return (
     <>
+      <OrderListPollingIndicator
+        hasProcessingOrders={orders.some((order) => order.status === "PENDING" || order.status === "PROVISIONING")}
+      />
       <div className="hidden overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 md:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
