@@ -176,4 +176,4 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Hand changes: Added admin-scoped customer and actor email DTO fields (customer DTOs retain null identities), mailbox labels in history, the shadcn-style AlertDialog wrapper, focused retry hook, confirmation UI, toast feedback, and Lucide icons.
 - Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` (2 tests on the local `_test` database), `npm run build -- --webpack`, and `git diff --check` passed.
 - Time tracking: Start time was not captured; elapsed time is not reliably measured.
-- Commits/PR: Pending. PR #12 is #30; detail PR will target that branch. Other work: #16 PR #29, #17 PR #31, and #10 in progress; #18 remains open.
+- Commits/PR: `b17324b` implements issue #13; PR #33 is open against `codex/issue-12-admin-retry` and GitHub reports it mergeable with no branch checks. PR #12 is #30; #16 is #29; #17 is #31. Issue #10 and docs issue #18 remain in progress.
