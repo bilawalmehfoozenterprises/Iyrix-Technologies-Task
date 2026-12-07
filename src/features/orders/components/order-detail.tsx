@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { OrderLiveProgress } from "@/features/orders/components/order-live-progress";
 import type { OrderDetailPageData } from "@/features/orders/queries/get-order-detail";
 
 type OrderDetailViewProps = OrderDetailPageData & {
@@ -18,13 +19,7 @@ function formatDate(date: Date): string {
   }).format(date);
 }
 
-function readyCount(statusCounts: OrderDetailPageData["order"]["mailboxStatusCounts"]): number {
-  return statusCounts.ACTIVE ?? 0;
-}
-
 export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProps) {
-  const ready = readyCount(order.mailboxStatusCounts);
-
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:py-10">
       <Link
@@ -41,22 +36,13 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
             {order.domain}
           </h1>
         </div>
-        <p className="w-fit rounded-full bg-secondary px-3 py-1 text-sm font-medium capitalize text-secondary-foreground">
-          {formatStatus(order.status)}
-        </p>
       </header>
 
-      <section aria-label="Order summary" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="Order summary" className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
             <CardDescription>Provider</CardDescription>
             <CardTitle className="capitalize">{formatStatus(order.provider)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Mailboxes ready</CardDescription>
-            <CardTitle>{ready} of {order.mailboxCount}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
@@ -68,24 +54,16 @@ export function OrderDetailView({ order, caller, returnTo }: OrderDetailViewProp
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Mailbox progress</CardTitle>
-            <CardDescription>Each mailbox is tracked separately as provisioning runs.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ol className="divide-y">
-              {order.mailboxes.map((mailbox) => (
-                <li key={mailbox.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                  <span className="font-medium">Mailbox {mailbox.ordinal}</span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium capitalize text-muted-foreground">
-                    {formatStatus(mailbox.status)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
+        <OrderLiveProgress
+          key={order.id}
+          orderId={order.id}
+          initialProgress={{
+            status: order.status,
+            mailboxCount: order.mailboxCount,
+            readyCount: order.mailboxStatusCounts.ACTIVE ?? 0,
+            mailboxes: order.mailboxes.map(({ ordinal, status }) => ({ ordinal, status })),
+          }}
+        />
 
         <Card>
           <CardHeader>

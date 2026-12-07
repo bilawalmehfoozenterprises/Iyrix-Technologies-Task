@@ -147,6 +147,16 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - PR review and delivery: 0:01:06 elapsed from phase completion to opening PR #23 at 09:46:57 UTC. GitHub reports it mergeable.
 - This issue's reliably tracked total is 0:14:06.
 
+## Issue #16 order progress polling phase
+
+- Status: Implemented on `codex/issue-16-polling`; opened [PR #29](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/29) against `main`.
+- Planning approach: Keep the initial order detail read in the Server Component. Add a caller-scoped server query and minimal DAL projection for subsequent fresh reads, then limit the client boundary to the progress card and its three-second polling workflow.
+- Key prompt summaries: (1) implement issue #16's authorized status endpoint and focused detail polling; (2) preserve the last known progress and show a reconnecting note after temporary failures; (3) use the installed Next.js route-handler documentation and the project's server/client and ownership rules.
+- AI review corrections: No implementation defect was observed during this phase. The managed worktree did not include ignored local skills or installed dependencies; I read the canonical skill files from the primary checkout and temporarily linked the already-installed dependencies for checks.
+- Hand changes: Added an ownership-scoped, no-store status Route Handler; a narrow server-only progress query; Zod-validated status DTO; a feature hook that stops polling on terminal status and keeps the last response during reconnects; a Lucide reconnect indicator; and focused state-polling tests. The detail page remains server-rendered for its initial load.
+- Checks: The focused progress test passed (1 test); `npm test` passed (13 tests); `npm run typecheck -- --incremental false`, `npm run lint`, `npm run build`, and `git diff --check` passed. `npm ci` completed with zero reported vulnerabilities.
+- Time tracking: Phase start was not captured, so elapsed time is not reliably measured and is not added to the tracked total.
+
 ### Sign-in toast refinement
 
 - AI review correction: The first sign-in draft showed an inline Alert for failures and no success feedback. The user asked for shadcn toasts for sign-in failure and success. Added the shadcn Base Toast component, a shared client notice component, and one-time error/success notices after the server redirects.
