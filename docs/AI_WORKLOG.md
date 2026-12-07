@@ -288,5 +288,5 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Hand changes: Added both links at the README top and removed the obsolete note that the demo video was unavailable. Updated the worklog status to reflect merged PR #40 and the supplied videos.
 - Link check: Both supplied URLs returned HTTP 200. This confirms the pages respond; video contents and Drive sharing permissions were not independently reviewed.
 - Checks: `git diff --check` passed. No tests were run for this documentation-only change.
-- Time tracking: Started at 08:24 UTC (13:24 PKT) on 2026-12-07; completion time will be recorded before delivery.
-- Delivery: Focused README/worklog PR is the delivery vehicle for this follow-up.
+- Time tracking: Started at 08:24:24 UTC and completed README/link verification at 08:27:47 UTC on 2026-12-07 (0:03:23); PR review and issue closure followed.
+- Delivery: Opened [PR #41](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/41) to deliver the README/worklog update; it closes #18 when merged.
