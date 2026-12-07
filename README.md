@@ -44,14 +44,14 @@ Run the focused state machine and provider unit tests with:
 npm test
 ```
 
-To run the order creation integration test against a separate local PostgreSQL database, create it once and point `TEST_DATABASE_URL` at it:
+To run the order creation and admin retry integration tests against a separate local PostgreSQL database, create it once and point `TEST_DATABASE_URL` at it:
 
 ```sh
 docker compose exec db createdb -U mailbox mailbox_order_manager_test
 TEST_DATABASE_URL=postgresql://mailbox:mailbox_local_only@localhost:5432/mailbox_order_manager_test npm run test:integration
 ```
 
-The integration command refuses remote hosts and database names that do not end in `_test`. It applies the committed Drizzle migrations to that database before exercising order creation through the DAL.
+The integration command refuses remote hosts and database names that do not end in `_test`. It applies the committed Drizzle migrations to that database before exercising order creation and admin retry through the DAL.
 
 ## Current scope
 

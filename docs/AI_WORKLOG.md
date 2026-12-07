@@ -23,8 +23,8 @@ These are concise summaries of prompts used during project preparation and imple
 1. Create the Mailbox Order Manager PRD and project-specific ACT guidance from the supplied task requirements.
 2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
 3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
-4. Implement issue #4's persistence schema and issue #9's server-only provider adapters in separate worktrees.
-5. Implement issue #5's server-only order/mailbox DAL with ownership scoping, safe DTOs, and transactional persistence in its own worktree.
+4. Implement issue #4's persistence schema, issue #9's provider adapters, and issue #5's scoped order DAL in separate worktrees.
+5. Implement issue #12's admin-only retry operation with transactional failed-mailbox resets and audit history.
 
 ## AI review corrections
 
@@ -156,9 +156,20 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Checks: `npm run lint` passed; `npm run typecheck -- --incremental false` passed. No tests were added or run, per parent direction. The first typecheck attempt could not write its incremental cache in the managed worktree; disabling incremental output resolved that environment limitation.
 - Commits: `b3e67a5` (database-backed sessions and seed foundation); `b52b39d` (sign-in, role gates, UI, and setup docs).
 
+
+## Issue #12 admin retry phase
+
+- Planning approach: Follow PRD priority and issue #12 acceptance criteria. Keep authorization in the service and Server Action, persistence in a server-only DAL module, and transitions in the order domain. Reuse the existing mailbox work-state fields so the worker can claim the reset failed items.
+- Key prompt summary: Implement issue #12 in its own worktree: allow admins to retry only terminally failed mailboxes, reset their attempt allowance, preserve active mailboxes, and write retry/status audit events transactionally.
+- AI review correction: The first focused lint run found an unused `and` import in the new integration test. Removed it; no behavior change.
+- Hand changes: Added the retry DAL transaction, server-authenticated service, UUID schema, safe Server Action result envelope, and isolated PostgreSQL integration coverage. Updated the existing integration runner to execute the retry test.
+- Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` against local `mailbox_order_manager_test` (2 tests), and `git diff --check` passed after the final edits. The first lint run found one unused test import, which was removed.
+- Time tracking: Start time was not captured. PR #30 opened at 05:19 UTC on 2026-12-07; elapsed time is not reliably measured because the phase start was not captured.
+- Commits/PR: `d589a91` implements issue #12; PR #30 is open against `main`. GitHub reported no branch checks. Issue #16 is complete in PR #29; #10 and #17 remain in progress, with #13 and #18 still open.
+
 ## Issue #10 mailbox worker implementation phase
 
-- Status: Implementation and review complete. Opened issue-scoped [PR #32](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/32) against main; GitHub reports mergeability as UNKNOWN while checks/review are pending.
+- Status: Merged as [PR #32](https://github.com/bilawalmehfoozenterprises/Iyrix-Technologies-Task/pull/32) at 05:42 UTC on 2026-12-07; issue #10 closed. No hosted checks were reported.
 - Planning approach: Keep claim and completion writes inside a server-only mailbox-work DAL, keep provider calls in a feature service, and expose a small CLI command. Preserve each mailbox as its own retry unit and serialize order rollups under the order row lock. Tests use deterministic providers; PostgreSQL integration tests exercise concurrent claims and audit writes against an isolated local database.
 - Key prompts (summaries): (1) Implement issue #10 atomic/recoverable claims, independent mailbox attempts, one automatic retry, order rollups, and transactional audits in a dedicated worktree. (2) Keep the DAL API compatible with issue #12's admin retry, resetting only failed mailbox rows and their attempt allowance. (3) Verify worker concurrency and retry behavior against local PostgreSQL with deterministic provider results.
 - AI review corrections observed:
