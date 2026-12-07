@@ -30,5 +30,6 @@ const test = spawnSync(process.execPath, [
   "tsx",
   "--test",
   "src/features/orders/services/create-order.integration.test.ts",
+  "src/features/orders/services/retry-failed-mailboxes.integration.test.ts",
 ], { env: environment, stdio: "inherit" });
 process.exit(test.status ?? 1);

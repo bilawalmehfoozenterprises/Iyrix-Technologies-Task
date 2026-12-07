@@ -23,8 +23,8 @@ These are concise summaries of prompts used during project preparation and imple
 1. Create the Mailbox Order Manager PRD and project-specific ACT guidance from the supplied task requirements.
 2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
 3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
-4. Implement issue #4's persistence schema and issue #9's server-only provider adapters in separate worktrees.
-5. Implement issue #5's server-only order/mailbox DAL with ownership scoping, safe DTOs, and transactional persistence in its own worktree.
+4. Implement issue #4's persistence schema, issue #9's provider adapters, and issue #5's scoped order DAL in separate worktrees.
+5. Implement issue #12's admin-only retry operation with transactional failed-mailbox resets and audit history.
 
 ## AI review corrections
 
@@ -155,3 +155,14 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Time tracking: The start time for this follow-up was not captured; it ended at 09:53:06 UTC on 2026-12-06, so elapsed time is not reliably measured.
 - Checks: `npm run lint` passed; `npm run typecheck -- --incremental false` passed. No tests were added or run, per parent direction. The first typecheck attempt could not write its incremental cache in the managed worktree; disabling incremental output resolved that environment limitation.
 - Commits: `b3e67a5` (database-backed sessions and seed foundation); `b52b39d` (sign-in, role gates, UI, and setup docs).
+
+
+## Issue #12 admin retry phase
+
+- Planning approach: Follow PRD priority and issue #12 acceptance criteria. Keep authorization in the service and Server Action, persistence in a server-only DAL module, and transitions in the order domain. Reuse the existing mailbox work-state fields so the worker can claim the reset failed items.
+- Key prompt summary: Implement issue #12 in its own worktree: allow admins to retry only terminally failed mailboxes, reset their attempt allowance, preserve active mailboxes, and write retry/status audit events transactionally.
+- AI review correction: The first focused lint run found an unused `and` import in the new integration test. Removed it; no behavior change.
+- Hand changes: Added the retry DAL transaction, server-authenticated service, UUID schema, safe Server Action result envelope, and isolated PostgreSQL integration coverage. Updated the existing integration runner to execute the retry test.
+- Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` against local `mailbox_order_manager_test` (2 tests), and `git diff --check` passed after the final edits. The first lint run found one unused test import, which was removed.
+- Time tracking: Start time was not captured. Completion time will be recorded when this PR is opened; elapsed time is not reliably measured.
+- Commits/PR: Pending. Other issue work in progress: #10, #16, and #17.
