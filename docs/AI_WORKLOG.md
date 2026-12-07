@@ -164,5 +164,5 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - AI review correction: The first focused lint run found an unused `and` import in the new integration test. Removed it; no behavior change.
 - Hand changes: Added the retry DAL transaction, server-authenticated service, UUID schema, safe Server Action result envelope, and isolated PostgreSQL integration coverage. Updated the existing integration runner to execute the retry test.
 - Checks: `npm run lint`, `npm run typecheck`, `npm test` (13 tests), `npm run test:integration` against local `mailbox_order_manager_test` (2 tests), and `git diff --check` passed after the final edits. The first lint run found one unused test import, which was removed.
-- Time tracking: Start time was not captured. Completion time will be recorded when this PR is opened; elapsed time is not reliably measured.
-- Commits/PR: Pending. Other issue work in progress: #10, #16, and #17.
+- Time tracking: Start time was not captured. PR #30 opened at 05:19 UTC on 2026-12-07; elapsed time is not reliably measured because the phase start was not captured.
+- Commits/PR: `d589a91` implements issue #12; PR #30 is open against `main`. GitHub reported no branch checks. Issue #16 is complete in PR #29; #10 and #17 remain in progress, with #13 and #18 still open.
