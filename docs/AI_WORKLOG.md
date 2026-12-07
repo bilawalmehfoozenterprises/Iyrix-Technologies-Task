@@ -4,11 +4,11 @@
 
 `PRD.md` remains the source of truth. The work follows its priority order and four-hour cap. Issues #2 and #3 are complete; the broader product remains in progress.
 
-**Implementation status:** Issues #2, #3, #4, #5, #7, #9, #11, #14, and #15 are implemented in issue-scoped branches; #8 is implemented in a dependent PR based on #7. Issues #7, #11, #14, #15, and #8 each have a separate open PR.
+**Implementation status (2026-12-07):** Issues #10, #12, #16, and #17 are implemented in separate open PRs (#32, #30, #29, and #31 respectively). Issue #13 implementation is in final review on a branch based on #12; issue #18 documentation is in progress. Earlier issue status remains documented in the phase records below.
 **Implementation tool:** Codex was used at the user's request. The PRD requires Claude Code as the sole AI coding tool, so that requirement is not met.
 **Measured elapsed time:** 0:33:36 across previously tracked phases and issue #5 DAL implementation. Issue #3 and earlier repository preparation time were not reliably measured.
 
-**Current phase:** Issues #7, #8, #11, #14, and #15 implementation completed at 10:23 UTC on 2026-12-06. Exact elapsed time was not measured.
+**Current phase:** Open-issue follow-up on 2026-12-07. Worker #10, admin retry #12, detail polling #16, and list polling #17 have separate PRs. Admin detail #13 and documentation #18 are still underway. The demo video has not been recorded.
 
 ## Planning approach
 
@@ -21,10 +21,10 @@
 These are concise summaries of prompts used during project preparation and implementation, not exact quotations:
 
 1. Create the Mailbox Order Manager PRD and project-specific ACT guidance from the supplied task requirements.
-2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and environment example for issue #2.
-3. Implement issue #3's framework-independent order/mailbox transitions, retry behavior, and partial-readiness rollup.
-4. Implement issue #4's persistence schema and issue #9's server-only provider adapters in separate worktrees.
-5. Implement issue #5's server-only order/mailbox DAL with ownership scoping, safe DTOs, and transactional persistence in its own worktree.
+2. Implement the App Router, strict TypeScript, local PostgreSQL, Drizzle setup, migrations, and seeded authentication.
+3. Implement framework-independent order/mailbox transitions, idempotent creation, scoped DAL operations, and provider adapters.
+4. Build the customer/admin order screens, responsive order form, detail view, audit history, and role checks in issue-scoped slices.
+5. Implement worker, admin retry, progress polling, and delivery documentation in separate issue worktrees; audit prior App Router code against installed Next.js guidance.
 
 ## AI review corrections
 
@@ -155,3 +155,15 @@ The four-hour cap has not been reached. Continue tracking later work and list an
 - Time tracking: The start time for this follow-up was not captured; it ended at 09:53:06 UTC on 2026-12-06, so elapsed time is not reliably measured.
 - Checks: `npm run lint` passed; `npm run typecheck -- --incremental false` passed. No tests were added or run, per parent direction. The first typecheck attempt could not write its incremental cache in the managed worktree; disabling incremental output resolved that environment limitation.
 - Commits: `b3e67a5` (database-backed sessions and seed foundation); `b52b39d` (sign-in, role gates, UI, and setup docs).
+
+
+## Issue #18 documentation phase (2026-12-07)
+
+- Planning approach: Compare the README and architecture guide with the PRD, issue acceptance criteria, Docker configuration, actual package scripts, and the separate feature PRs. Keep instructions limited to checked-in commands and record the missing demo recording explicitly. Follow the PRD's four-hour cap as source of truth.
+- Key prompt summary: Update clean-clone setup, migration/seeding, worker, test, and limitation instructions; name implemented architecture patterns and rejected alternatives; keep worklog evidence factual.
+- AI review corrections: No new model-generated implementation error was observed during this documentation phase. Existing reviewed corrections remain listed above.
+- Hand changes: Rewrote the setup and test instructions, documented safe test-database reset commands and the one-shot worker, and refreshed architecture boundaries for the service/DAL, state machine, provider Strategy, durable worker queue, audit log, auth, and polling hooks. `CLAUDE.md` already exists and points to `AGENTS.md`; it was left unchanged.
+- Checks: Reviewed README commands against `package.json`, `docker-compose.yml`, the migration/test runner, and the worker entry point in issue #10's PR branch. `git diff --check` passed; no tests were run for this docs-only phase.
+- Time tracking: Start time was not captured. Elapsed time is not reliably measured and is not added to the prior tracked total.
+- Unfinished: The PRD demo video has no recording or link available in this task; this remains outstanding.
+- Commits/PR: Pending.

@@ -1,10 +1,10 @@
 # Mailbox Order Manager
 
-Internal order management app built with Next.js App Router, strict TypeScript, PostgreSQL, and Drizzle ORM.
+**Demo video:** Not recorded yet. The requested 2–3 minute walkthrough still needs a recording and link.
 
-Demo video: not recorded yet; the customer and admin workflows are still under development.
+Internal mailbox-order tracking demo built with Next.js App Router, strict TypeScript, PostgreSQL, and Drizzle ORM. Google and Microsoft provisioning are simulated; this app does not create real accounts or deliver credentials.
 
-## Local setup
+## Run locally
 
 Requirements: Node.js 20.9 or newer, npm, and Docker Compose.
 
@@ -12,47 +12,65 @@ Requirements: Node.js 20.9 or newer, npm, and Docker Compose.
 cp .env.example .env
 npm ci
 docker compose up -d db
+npm run db:check
 npm run db:migrate
 npm run db:seed
-npm run db:check
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The Compose health check reports when PostgreSQL is ready. The checked-in `.env.example` credentials are for local development only; use separate credentials for any hosted database.
+Open [http://localhost:3000](http://localhost:3000). The Compose health check reports when PostgreSQL is ready. `.env.example` contains local-only database credentials; do not reuse them for a hosted database.
 
-## Database commands
-
-- `docker compose up -d db` starts local PostgreSQL with a named volume.
-- `npm run db:generate` creates a migration from Drizzle schema changes.
-- `npm run db:migrate` applies committed migrations.
-- `npm run db:check` checks the configured database connection.
-- `docker compose down` stops PostgreSQL and keeps its data.
-- `docker compose down -v` resets this Compose project's database volume and its local data.
-
-The bootstrap migration creates the `app` schema. The order schema migration creates users, orders, mailbox items, idempotency records, and audit events there.
-
-The authentication migration adds password hashes and database-backed sessions. Seed two local demo accounts with `npm run db:seed`:
+Sign in with either seeded account:
 
 - Customer: `customer@example.com` / `customer1234`
 - Admin: `admin@example.com` / `admin1234`
 
-The seed command only accepts a local PostgreSQL hostname and resets these demo passwords each time it runs. Replace them before using any non-demo environment.
+The seed script refuses a non-local database host and resets these demo passwords whenever it runs.
 
-Run the focused state machine and provider unit tests with:
+## Process mailbox orders
+
+After a customer submits an order, run the worker in a second terminal:
+
+```sh
+npm run worker
+```
+
+The command processes eligible mailbox attempts until the queue is empty, then exits. It may take a few seconds per provider call. The mock providers fail randomly about 20% of the time; a mailbox gets one automatic retry. To process an admin retry, run the worker again after the admin confirms it.
+
+## Database and tests
+
+- `docker compose up -d db` starts local PostgreSQL with a named project volume.
+- `npm run db:migrate` applies the committed Drizzle migrations.
+- `npm run db:seed` creates or refreshes the local demo users.
+- `npm run db:check` checks the configured database connection.
+- `docker compose down` stops the database and preserves its data.
+- `docker compose down -v` removes this Compose project's local database volume and data.
+
+Run deterministic unit tests with:
 
 ```sh
 npm test
 ```
 
-To run the order creation integration test against a separate local PostgreSQL database, create it once and point `TEST_DATABASE_URL` at it:
+Integration tests use a separate local database whose name ends in `_test`. Create it once, then run:
 
 ```sh
 docker compose exec db createdb -U mailbox mailbox_order_manager_test
 TEST_DATABASE_URL=postgresql://mailbox:mailbox_local_only@localhost:5432/mailbox_order_manager_test npm run test:integration
 ```
 
-The integration command refuses remote hosts and database names that do not end in `_test`. It applies the committed Drizzle migrations to that database before exercising order creation through the DAL.
+The integration runner checks that `TEST_DATABASE_URL` uses localhost and a database ending in `_test`, applies migrations there, and runs the database-backed tests. To reset only that test database:
 
-## Current scope
+```sh
+docker compose exec db dropdb --if-exists -U mailbox mailbox_order_manager_test
+docker compose exec db createdb -U mailbox mailbox_order_manager_test
+```
 
-This checkout includes the app and local database foundation, seeded sign-in with role checks, the customer order list, responsive new-order sheet, validated idempotent order creation, admin order list, role-aware order detail, the order and mailbox persistence schema, the pure order state machine, and mock Google and Microsoft provider adapters. The provisioning worker and demo video remain future work.
+`npm run lint`, `npm run typecheck`, and `npm run build` run the static checks and production build.
+
+## Known limitations
+
+- Provider calls are mocks; no real Google or Microsoft accounts are created and no mailbox credentials are delivered.
+- The worker is a one-shot command. Run it after submitting orders and again after an admin retry; there is no scheduler or hosted deployment.
+- Seeded demo passwords are public local-only credentials. Replace them before any non-demo use.
+- The demo video has not been recorded or linked yet.
