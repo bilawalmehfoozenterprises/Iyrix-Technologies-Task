@@ -1,10 +1,17 @@
 import Link from "next/link";
-import { Inbox, SlidersHorizontal } from "lucide-react";
+import { Inbox } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrderListPollingIndicator } from "@/features/orders/components/order-list-polling-indicator";
 import type { AdminOrderListItem } from "@/dal/orders";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type AdminOrderListProps = {
   items: AdminOrderListItem[];
@@ -37,6 +44,7 @@ export function AdminOrderList({ items, filters, page, pageCount, total }: Admin
   const firstItem = total === 0 ? 0 : (page - 1) * 20 + 1;
   const lastItem = Math.min(page * 20, total);
   const returnTo = pageHref(page, filters);
+  const hasActiveFilters = Boolean(filters.status || filters.provider);
   const hasProcessingOrders = items.some(
     (order) => order.status === "PENDING" || order.status === "PROVISIONING",
   );
@@ -44,70 +52,69 @@ export function AdminOrderList({ items, filters, page, pageCount, total }: Admin
   return (
     <Card>
       <CardContent className="space-y-5 py-5">
-        <details className="group md:block">
-          <summary className="mb-4 inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium md:hidden">
-            <SlidersHorizontal aria-hidden="true" className="size-4" />
-            Filters
-          </summary>
+        <section aria-labelledby="order-filters-title" className="space-y-3">
+          <h2 id="order-filters-title" className="text-sm font-semibold">Filter orders</h2>
           <form
+            key={`${filters.status ?? "all"}:${filters.provider ?? "all"}`}
             action="/admin/orders"
             method="get"
-            className="hidden flex-col gap-4 group-open:flex md:flex md:flex-row md:items-end"
+            className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
           >
-            <label className="grid gap-2 text-sm font-medium" htmlFor="status-filter">
-              Status
-              <select
-                id="status-filter"
-                name="status"
-                defaultValue={filters.status ?? ""}
-                className="h-9 min-w-44 rounded-lg border border-input bg-background px-3 text-sm font-normal"
+            <div className="grid gap-2 text-sm font-medium">
+              <label htmlFor="status-filter">Status</label>
+              <Select name="status" defaultValue={filters.status}>
+                <SelectTrigger id="status-filter" className="h-10 w-full min-w-44 sm:w-48">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusOptions.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {status.toLowerCase().replace("_", " ")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2 text-sm font-medium">
+              <label htmlFor="provider-filter">Provider</label>
+              <Select name="provider" defaultValue={filters.provider}>
+                <SelectTrigger id="provider-filter" className="h-10 w-full min-w-44 sm:w-48">
+                  <SelectValue placeholder="All providers" />
+                </SelectTrigger>
+                <SelectContent>
+                  {providerOptions.map((provider) => (
+                    <SelectItem key={provider} value={provider}>
+                      {provider === "GOOGLE" ? "Google" : "Microsoft"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type="submit" className="h-10">Apply filters</Button>
+            {hasActiveFilters && (
+              <Link
+                href="/admin/orders"
+                className="inline-flex h-10 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
-                <option value="">All statuses</option>
-                {statusOptions.map((status) => (
-                  <option key={status} value={status}>
-                    {status.toLowerCase().replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-2 text-sm font-medium" htmlFor="provider-filter">
-              Provider
-              <select
-                id="provider-filter"
-                name="provider"
-                defaultValue={filters.provider ?? ""}
-                className="h-9 min-w-44 rounded-lg border border-input bg-background px-3 text-sm font-normal"
-              >
-                <option value="">All providers</option>
-                {providerOptions.map((provider) => (
-                  <option key={provider} value={provider}>
-                    {provider === "GOOGLE" ? "Google" : "Microsoft"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button type="submit">Apply filters</Button>
-            <Link
-              href="/admin/orders"
-              className="inline-flex h-8 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Clear filters
-            </Link>
+                Clear filters
+              </Link>
+            )}
           </form>
-        </details>
+        </section>
 
         <OrderListPollingIndicator hasProcessingOrders={hasProcessingOrders} />
 
         {items.length === 0 ? (
           <div className="rounded-lg border border-dashed px-5 py-12 text-center">
             <Inbox aria-hidden="true" className="mx-auto mb-3 size-8 text-muted-foreground" />
-            <p className="font-medium">No orders match these filters</p>
-            <Link
-              href="/admin/orders"
-              className="mt-2 inline-flex text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            >
-              Clear filters
-            </Link>
+            <p className="font-medium">
+              {hasActiveFilters ? "No orders match these filters" : "No orders yet"}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {hasActiveFilters
+                ? "Try changing the filters above."
+                : "New customer orders will appear here."}
+            </p>
           </div>
         ) : (
           <>
